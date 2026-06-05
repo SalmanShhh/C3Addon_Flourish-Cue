@@ -1,117 +1,352 @@
 {
   "languageTag": "en-US",
-  "fileDescription": "Strings for sample_addon.",
+  "fileDescription": "Strings for salmanshh_flourishcue.",
   "text": {
-    "plugins": {
-      "sample_addon": {
-        "name": "Sample Addon",
-        "description": "Description",
+    "behaviors": {
+      "salmanshh_flourishcue": {
+        "name": "FlourishCue",
+        "description": "Per-object open/close animations that play in time with UIDirector page transitions. Animate each UI object independently with its own type, easing, duration, and delay.",
         "help-url": "https://www.construct.net",
         "aceCategories": {
-          "Ace_Folders_In_Category_Folder": "Ace_Folders_In_Category_Folder",
-          "Aces_Files_In_Category_Folder": "Aces_Files_In_Category_Folder",
-          "Aces_In_Single_File": "Aces_In_Single_File"
+          "Config": "Config",
+          "Playback": "Playback"
         },
-        "properties": {},
+        "properties": {
+          "startHidden": {
+            "name": "Start Hidden",
+            "desc": "Begin in the closed state at layout start, ready to be played open. Set true for popups/dialogs; leave false for elements that should be visible on load."
+          },
+          "openAnimation": {
+            "name": "Open Animation",
+            "desc": "Animation type played when the object opens.",
+            "items": {
+              "fade": "Fade",
+              "scale_up": "Scale Up",
+              "scale_down": "Scale Down",
+              "slide_left": "Slide Left",
+              "slide_right": "Slide Right",
+              "slide_up": "Slide Up",
+              "slide_down": "Slide Down",
+              "pop": "Pop",
+              "none": "None"
+            }
+          },
+          "openEasing": {
+            "name": "Open Easing",
+            "desc": "Easing curve for the open animation.",
+            "items": {
+              "linear": "Linear",
+              "ease_in": "Ease In",
+              "ease_out": "Ease Out",
+              "ease_in_out": "Ease In/Out",
+              "quadratic_out": "Quadratic Out",
+              "quartic_out": "Quartic Out",
+              "exponential_out": "Exponential Out",
+              "circular_out": "Circular Out",
+              "back_out": "Back Out",
+              "elastic_out": "Elastic Out",
+              "bounce_out": "Bounce Out"
+            }
+          },
+          "openDuration": {
+            "name": "Open Duration (ms)",
+            "desc": "Length of the open animation in milliseconds."
+          },
+          "openDelay": {
+            "name": "Open Delay (ms)",
+            "desc": "Wait before the open animation starts. Stagger objects on a page by incrementing this."
+          },
+          "closeAnimation": {
+            "name": "Close Animation",
+            "desc": "Animation type played when the object closes.",
+            "items": {
+              "fade": "Fade",
+              "scale_up": "Scale Up",
+              "scale_down": "Scale Down",
+              "slide_left": "Slide Left",
+              "slide_right": "Slide Right",
+              "slide_up": "Slide Up",
+              "slide_down": "Slide Down",
+              "pop": "Pop",
+              "none": "None"
+            }
+          },
+          "closeEasing": {
+            "name": "Close Easing",
+            "desc": "Easing curve for the close animation.",
+            "items": {
+              "linear": "Linear",
+              "ease_in": "Ease In",
+              "ease_out": "Ease Out",
+              "ease_in_out": "Ease In/Out",
+              "quadratic_out": "Quadratic Out",
+              "quartic_out": "Quartic Out",
+              "exponential_out": "Exponential Out",
+              "circular_out": "Circular Out",
+              "back_out": "Back Out",
+              "elastic_out": "Elastic Out",
+              "bounce_out": "Bounce Out"
+            }
+          },
+          "closeDuration": {
+            "name": "Close Duration (ms)",
+            "desc": "Length of the close animation in milliseconds."
+          },
+          "closeDelay": {
+            "name": "Close Delay (ms)",
+            "desc": "Wait before the close animation starts."
+          }
+        },
         "actions": {
-          "ActionCombo": {
-            "list-name": "Sample Action Combo",
-            "display-text": "Sample Action Combo {0}",
-            "description": "This is a sample action",
-            "params": {
-              "param1": {
-                "name": "Param1",
-                "desc": "This is a sample param",
-                "items": {
-                  "test": "test",
-                  "test2": "test2"
-                }
-              }
-            }
-          },
-          "Action": {
-            "list-name": "Sample Action",
-            "display-text": "Sample Action {0}",
-            "description": "This is a sample action",
-            "params": {
-              "param1": {
-                "name": "Param1",
-                "desc": "This is a sample param"
-              }
-            }
-          },
-          "AsyncAction": {
-            "list-name": "Sample Action Async",
-            "display-text": "Sample Action Async",
-            "description": "This is a sample action",
+          "RecaptureRestingState": {
+            "list-name": "Recapture resting state",
+            "display-text": "Recapture resting state",
+            "description": "Re-record the object's current position, size, and opacity as the resting target. Call after repositioning an object at runtime.",
             "params": {}
           },
-          "SampleAction": {
-            "list-name": "Sample Action",
-            "display-text": "Sample Action {0}",
-            "description": "This is a sample action",
+          "SetCloseAnimation": {
+            "list-name": "Set close animation",
+            "display-text": "Set close animation {0} easing {1} duration {2} s",
+            "description": "Override the close animation type, easing, and duration at runtime.",
             "params": {
-              "param1": {
-                "name": "Param1",
-                "desc": "This is a sample param"
+              "type": {
+                "name": "Type",
+                "desc": "Animation type for the close phase.",
+                "items": {
+                  "fade": "Fade",
+                  "scale_up": "Scale Up",
+                  "scale_down": "Scale Down",
+                  "slide_left": "Slide Left",
+                  "slide_right": "Slide Right",
+                  "slide_up": "Slide Up",
+                  "slide_down": "Slide Down",
+                  "pop": "Pop",
+                  "none": "None"
+                }
+              },
+              "easing": {
+                "name": "Easing",
+                "desc": "Easing curve for the close animation.",
+                "items": {
+                  "linear": "Linear",
+                  "ease_in": "Ease In",
+                  "ease_out": "Ease Out",
+                  "ease_in_out": "Ease In/Out",
+                  "quadratic_out": "Quadratic Out",
+                  "quartic_out": "Quartic Out",
+                  "exponential_out": "Exponential Out",
+                  "circular_out": "Circular Out",
+                  "back_out": "Back Out",
+                  "elastic_out": "Elastic Out",
+                  "bounce_out": "Bounce Out"
+                }
+              },
+              "duration": {
+                "name": "Duration (s)",
+                "desc": "Close animation duration in seconds."
               }
             }
+          },
+          "SetDelays": {
+            "list-name": "Set delays",
+            "display-text": "Set open delay {0} s  close delay {1} s",
+            "description": "Set the open and close delays. Stagger objects on a page by giving each an incrementing open delay.",
+            "params": {
+              "openDelay": {
+                "name": "Open Delay (s)",
+                "desc": "Seconds to wait before the open animation starts."
+              },
+              "closeDelay": {
+                "name": "Close Delay (s)",
+                "desc": "Seconds to wait before the close animation starts."
+              }
+            }
+          },
+          "SetMirrorClose": {
+            "list-name": "Set mirror close",
+            "display-text": "Set mirror close: {0}",
+            "description": "When enabled, the close animation reverses the open animation direction instead of using the configured close animation.",
+            "params": {
+              "enabled": {
+                "name": "Enabled",
+                "desc": "Enable or disable mirror close."
+              }
+            }
+          },
+          "SetOpenAnimation": {
+            "list-name": "Set open animation",
+            "display-text": "Set open animation {0} easing {1} duration {2} s",
+            "description": "Override the open animation type, easing, and duration at runtime.",
+            "params": {
+              "type": {
+                "name": "Type",
+                "desc": "Animation type for the open phase.",
+                "items": {
+                  "fade": "Fade",
+                  "scale_up": "Scale Up",
+                  "scale_down": "Scale Down",
+                  "slide_left": "Slide Left",
+                  "slide_right": "Slide Right",
+                  "slide_up": "Slide Up",
+                  "slide_down": "Slide Down",
+                  "pop": "Pop",
+                  "none": "None"
+                }
+              },
+              "easing": {
+                "name": "Easing",
+                "desc": "Easing curve for the open animation.",
+                "items": {
+                  "linear": "Linear",
+                  "ease_in": "Ease In",
+                  "ease_out": "Ease Out",
+                  "ease_in_out": "Ease In/Out",
+                  "quadratic_out": "Quadratic Out",
+                  "quartic_out": "Quartic Out",
+                  "exponential_out": "Exponential Out",
+                  "circular_out": "Circular Out",
+                  "back_out": "Back Out",
+                  "elastic_out": "Elastic Out",
+                  "bounce_out": "Bounce Out"
+                }
+              },
+              "duration": {
+                "name": "Duration (s)",
+                "desc": "Open animation duration in seconds."
+              }
+            }
+          },
+          "SetSlideDistance": {
+            "list-name": "Set slide distance",
+            "display-text": "Set slide distance to {0} px",
+            "description": "Override the slide distance for slide animations. Set to 0 for auto (object size + 100 px buffer).",
+            "params": {
+              "pixels": {
+                "name": "Pixels",
+                "desc": "Slide distance in pixels. 0 = auto (object bounding-box + 100 px)."
+              }
+            }
+          },
+          "FinishAnimation": {
+            "list-name": "Finish animation",
+            "display-text": "Finish current animation instantly",
+            "description": "Jump the current animation to its end state immediately and fire the complete trigger.",
+            "params": {}
+          },
+          "PlayClose": {
+            "list-name": "Play close",
+            "display-text": "Play close animation",
+            "description": "Play the close animation. For standalone use without UIDirector.",
+            "params": {}
+          },
+          "PlayOpen": {
+            "list-name": "Play open",
+            "display-text": "Play open animation",
+            "description": "Play the open animation. For standalone use without UIDirector.",
+            "params": {}
+          },
+          "SnapClose": {
+            "list-name": "Snap close",
+            "display-text": "Snap to closed (no animation)",
+            "description": "Instantly place the object in its hidden state with no animation.",
+            "params": {}
+          },
+          "SnapOpen": {
+            "list-name": "Snap open",
+            "display-text": "Snap to open (no animation)",
+            "description": "Instantly place the object at its resting state with no animation.",
+            "params": {}
           }
         },
         "conditions": {
-          "ConditionCombo": {
-            "list-name": "Sample Condition",
-            "display-text": "Sample Condition {0}",
-            "description": "This is a sample condition",
+          "IsAnimating": {
+            "list-name": "Is animating",
+            "display-text": "Is animating",
+            "description": "True while an open or close animation is currently running.",
+            "params": {}
+          },
+          "IsInPhase": {
+            "list-name": "Is in phase",
+            "display-text": "Is in phase {0}",
+            "description": "True when the current animation phase matches the given value.",
             "params": {
-              "param1": {
-                "name": "Param1",
-                "desc": "This is a sample param",
+              "phase": {
+                "name": "Phase",
+                "desc": "The phase to check against.",
                 "items": {
-                  "TRUE": "True",
-                  "FALSE": "False"
+                  "opening": "Opening",
+                  "closing": "Closing",
+                  "idle": "Idle"
                 }
               }
             }
           },
-          "Condition": {
-            "list-name": "Sample Condition",
-            "display-text": "Sample Condition {0}",
-            "description": "This is a sample condition",
-            "params": {
-              "param1": {
-                "name": "Param1",
-                "desc": "This is a sample param"
-              }
-            }
-          },
-          "Trigger": {
-            "list-name": "Sample Trigger",
-            "display-text": "Sample Trigger",
-            "description": "This is a sample trigger",
+          "IsOpen": {
+            "list-name": "Is open",
+            "display-text": "Is open",
+            "description": "True when the object is at or animating toward the resting (open) state.",
             "params": {}
           },
-          "SampleCondition": {
-            "list-name": "Sample Condition",
-            "display-text": "Sample Condition",
-            "description": "This is a sample condition",
+          "OnAnyComplete": {
+            "list-name": "On any complete",
+            "display-text": "On any phase complete",
+            "description": "Triggered when either the open or close animation finishes. Check Phase expression to identify which.",
+            "params": {}
+          },
+          "OnCloseComplete": {
+            "list-name": "On close complete",
+            "display-text": "On close complete",
+            "description": "Triggered when the close animation finishes and the object is in its hidden state.",
+            "params": {}
+          },
+          "OnCloseStarted": {
+            "list-name": "On close started",
+            "display-text": "On close started",
+            "description": "Triggered when the close animation begins (after any close delay elapses). Wire Audio: Play here for frame-accurate sound.",
+            "params": {}
+          },
+          "OnOpenComplete": {
+            "list-name": "On open complete",
+            "display-text": "On open complete",
+            "description": "Triggered when the open animation finishes and the object is at its resting state.",
+            "params": {}
+          },
+          "OnOpenStarted": {
+            "list-name": "On open started",
+            "display-text": "On open started",
+            "description": "Triggered when the open animation begins (after any open delay elapses). Wire Audio: Play here for frame-accurate sound.",
             "params": {}
           }
         },
         "expressions": {
-          "Expression2": {
-            "translated-name": "Expression2",
-            "description": "Sample Expression",
+          "CloseDuration": {
+            "translated-name": "CloseDuration",
+            "description": "Current close duration in seconds.",
             "params": {}
           },
-          "Expression": {
-            "translated-name": "Expression",
-            "description": "Sample Expression",
+          "CloseDurationMs": {
+            "translated-name": "CloseDurationMs",
+            "description": "Current close duration in milliseconds.",
             "params": {}
           },
-          "SampleExpression": {
-            "translated-name": "SampleExpression",
-            "description": "This is a sample expression",
+          "OpenDuration": {
+            "translated-name": "OpenDuration",
+            "description": "Current open duration in seconds.",
+            "params": {}
+          },
+          "OpenDurationMs": {
+            "translated-name": "OpenDurationMs",
+            "description": "Current open duration in milliseconds.",
+            "params": {}
+          },
+          "Phase": {
+            "translated-name": "Phase",
+            "description": "Current animation phase: \"opening\", \"closing\", or \"idle\".",
+            "params": {}
+          },
+          "Progress": {
+            "translated-name": "Progress",
+            "description": "0–1 progress of the current animation. 0 when idle or in delay.",
             "params": {}
           }
         }
