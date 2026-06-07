@@ -106,7 +106,7 @@
           },
           "SetCloseAnimation": {
             "list-name": "Set close animation",
-            "display-text": "Set close animation {0} easing {1} duration {2} s",
+            "display-text": "Set close animation {0} easing {1} duration {2} {3}",
             "description": "Override the close animation type, easing, and duration at runtime.",
             "params": {
               "type": {
@@ -142,23 +142,39 @@
                 }
               },
               "duration": {
-                "name": "Duration (s)",
-                "desc": "Close animation duration in seconds."
+                "name": "Duration",
+                "desc": "Close animation duration, in the unit chosen below."
+              },
+              "unit": {
+                "name": "Unit",
+                "desc": "Whether the duration value is given in seconds or milliseconds.",
+                "items": {
+                  "seconds": "seconds",
+                  "ms": "ms"
+                }
               }
             }
           },
           "SetDelays": {
             "list-name": "Set delays",
-            "display-text": "Set open delay {0} s  close delay {1} s",
+            "display-text": "Set open delay {0} close delay {1} {2}",
             "description": "Set the open and close delays. Stagger objects on a page by giving each an incrementing open delay.",
             "params": {
               "openDelay": {
-                "name": "Open Delay (s)",
-                "desc": "Seconds to wait before the open animation starts."
+                "name": "Open Delay",
+                "desc": "Wait before the open animation starts, in the unit chosen below."
               },
               "closeDelay": {
-                "name": "Close Delay (s)",
-                "desc": "Seconds to wait before the close animation starts."
+                "name": "Close Delay",
+                "desc": "Wait before the close animation starts, in the unit chosen below."
+              },
+              "unit": {
+                "name": "Unit",
+                "desc": "Whether the delay values are given in seconds or milliseconds.",
+                "items": {
+                  "seconds": "seconds",
+                  "ms": "ms"
+                }
               }
             }
           },
@@ -175,7 +191,7 @@
           },
           "SetOpenAnimation": {
             "list-name": "Set open animation",
-            "display-text": "Set open animation {0} easing {1} duration {2} s",
+            "display-text": "Set open animation {0} easing {1} duration {2} {3}",
             "description": "Override the open animation type, easing, and duration at runtime.",
             "params": {
               "type": {
@@ -211,8 +227,16 @@
                 }
               },
               "duration": {
-                "name": "Duration (s)",
-                "desc": "Open animation duration in seconds."
+                "name": "Duration",
+                "desc": "Open animation duration, in the unit chosen below."
+              },
+              "unit": {
+                "name": "Unit",
+                "desc": "Whether the duration value is given in seconds or milliseconds.",
+                "items": {
+                  "seconds": "seconds",
+                  "ms": "ms"
+                }
               }
             }
           },

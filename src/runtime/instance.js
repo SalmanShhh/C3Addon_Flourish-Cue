@@ -460,9 +460,13 @@ export default function (parentClass) {
       }
     }
 
-    /** back_out with ~10% overshoot for the pop scale animation. */
+    /**
+     * back_out applied to scale for the pop animation. The standard back_out
+     * constant (c1 = 1.70158) peaks at ~1.1, giving the spec's 1.1 overshoot
+     * (scale 0 → 1.1 → resting).
+     */
     _applyPopEasing(t) {
-      const c1 = 2.5,
+      const c1 = 1.70158,
         c3 = c1 + 1;
       return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
     }

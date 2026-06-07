@@ -1,6 +1,6 @@
 export const config = {
   listName: "Set open animation",
-  displayText: "Set open animation {0} easing {1} duration {2} s",
+  displayText: "Set open animation {0} easing {1} duration {2} {3}",
   description: "Override the open animation type, easing, and duration at runtime.",
   params: [
     {
@@ -43,18 +43,27 @@ export const config = {
     },
     {
       id: "duration",
-      name: "Duration (s)",
-      desc: "Open animation duration in seconds.",
+      name: "Duration",
+      desc: "Open animation duration, in the unit chosen below.",
       type: "number",
       initialValue: "0.3",
+    },
+    {
+      id: "unit",
+      name: "Unit",
+      desc: "Whether the duration value is given in seconds or milliseconds.",
+      type: "combo",
+      initialValue: "seconds",
+      items: [{ seconds: "seconds" }, { ms: "ms" }],
     },
   ],
 };
 
 export const expose = true;
 
-export default function (type, easing, duration) {
+export default function (type, easing, duration, unit) {
   this._openAnim = type;
   this._openEasing = easing;
-  this._openDuration = Math.max(duration * 1000, 0);
+  const ms = unit === "ms" ? duration : duration * 1000;
+  this._openDuration = Math.max(ms, 0);
 }

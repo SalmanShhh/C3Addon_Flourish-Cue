@@ -1,21 +1,19 @@
 <img src="./src/icon.svg" width="100" /><br>
-# Sample Addon
-<i>Description</i> <br>
-### Version 0.0.0.0
+# FlourishCue
+<i>Per-object open/close animations that play in time with UIDirector page transitions. Animate each UI object independently with its own type, easing, duration, and delay.</i> <br>
+### Version 1.0.1.0
 
-[<img src="https://placehold.co/200x50/4493f8/FFF?text=Download&font=montserrat" width="200"/>](https://github.com/ConstructFund/construct-addon-wizard-scaffold/releases/download/sample_addon-0.0.0.0.c3addon/sample_addon-0.0.0.0.c3addon)
+[<img src="https://placehold.co/200x50/4493f8/FFF?text=Download&font=montserrat" width="200"/>](https://github.com/SalmanShhh/C3Addon_Flourish-Cue/releases/download/salmanshh_flourishcue-1.0.1.0.c3addon/salmanshh_flourishcue-1.0.1.0.c3addon)
 <br>
-<sub> [See all releases](https://github.com/ConstructFund/construct-addon-wizard-scaffold/releases) </sub> <br>
+<sub> [See all releases](https://github.com/SalmanShhh/C3Addon_Flourish-Cue/releases) </sub> <br>
 
-#### What's New in 0.0.0.0
-**Added:**
-Initial release.
-
+#### What's New in 1.0.1.0
+- **Changed:** - update to take durations in seconds or ms
 
 <sub>[View full changelog](#changelog)</sub>
 
 ---
-<b><u>Author:</u></b> skymen <br>
+<b><u>Author:</u></b> SalmanShh <br>
 <sub>Made using [CAW](https://marketplace.visualstudio.com/items?itemName=skymen.caw) </sub><br>
 
 ## Table of Contents
@@ -47,43 +45,67 @@ npm run dev
 ## Properties
 | Property Name | Description | Type |
 | --- | --- | --- |
+| Start Hidden | Begin in the closed state at layout start, ready to be played open. Set true for popups/dialogs; leave false for elements that should be visible on load. | check |
+| Open Animation | Animation type played when the object opens. | combo |
+| Open Easing | Easing curve for the open animation. | combo |
+| Open Duration (ms) | Length of the open animation in milliseconds. | integer |
+| Open Delay (ms) | Wait before the open animation starts. Stagger objects on a page by incrementing this. | integer |
+| Close Animation | Animation type played when the object closes. | combo |
+| Close Easing | Easing curve for the close animation. | combo |
+| Close Duration (ms) | Length of the close animation in milliseconds. | integer |
+| Close Delay (ms) | Wait before the close animation starts. | integer |
 
 
 ---
 ## Actions
 | Action | Description | Params
 | --- | --- | --- |
-| Sample Action Combo | This is a sample action | Param1             *(combo)* <br> |
-| Sample Action | This is a sample action | Param1             *(string)* <br> |
-| Sample Action Async | This is a sample action |  |
-| Sample Action | This is a sample action | Param1             *(string)* <br> |
+| Recapture resting state | Re-record the object's current position, size, and opacity as the resting target. Call after repositioning an object at runtime. |  |
+| Set close animation | Override the close animation type, easing, and duration at runtime. | Type             *(combo)* <br>Easing             *(combo)* <br>Duration             *(number)* <br>Unit             *(combo)* <br> |
+| Set delays | Set the open and close delays. Stagger objects on a page by giving each an incrementing open delay. | Open Delay             *(number)* <br>Close Delay             *(number)* <br>Unit             *(combo)* <br> |
+| Set mirror close | When enabled, the close animation reverses the open animation direction instead of using the configured close animation. | Enabled             *(boolean)* <br> |
+| Set open animation | Override the open animation type, easing, and duration at runtime. | Type             *(combo)* <br>Easing             *(combo)* <br>Duration             *(number)* <br>Unit             *(combo)* <br> |
+| Set slide distance | Override the slide distance for slide animations. Set to 0 for auto (object size + 100 px buffer). | Pixels             *(number)* <br> |
+| Finish animation | Jump the current animation to its end state immediately and fire the complete trigger. |  |
+| Play close | Play the close animation. For standalone use without UIDirector. |  |
+| Play open | Play the open animation. For standalone use without UIDirector. |  |
+| Snap close | Instantly place the object in its hidden state with no animation. |  |
+| Snap open | Instantly place the object at its resting state with no animation. |  |
 
 
 ---
 ## Conditions
 | Condition | Description | Params
 | --- | --- | --- |
-| Sample Condition | This is a sample condition | Param1 *(combo)* <br> |
-| Sample Condition | This is a sample condition | Param1 *(string)* <br> |
-| Sample Trigger | This is a sample trigger |  |
-| Sample Condition | This is a sample condition |  |
+| Is animating | True while an open or close animation is currently running. |  |
+| Is in phase | True when the current animation phase matches the given value. | Phase *(combo)* <br> |
+| Is open | True when the object is at or animating toward the resting (open) state. |  |
+| On any complete | Triggered when either the open or close animation finishes. Check Phase expression to identify which. |  |
+| On close complete | Triggered when the close animation finishes and the object is in its hidden state. |  |
+| On close started | Triggered when the close animation begins (after any close delay elapses). Wire Audio: Play here for frame-accurate sound. |  |
+| On open complete | Triggered when the open animation finishes and the object is at its resting state. |  |
+| On open started | Triggered when the open animation begins (after any open delay elapses). Wire Audio: Play here for frame-accurate sound. |  |
 
 
 ---
 ## Expressions
 | Expression | Description | Return Type | Params
 | --- | --- | --- | --- |
-| Expression2 | Sample Expression | string |  | 
-| Expression | Sample Expression | number |  | 
-| SampleExpression | This is a sample expression | string |  | 
+| CloseDuration | Current close duration in seconds. | number |  | 
+| CloseDurationMs | Current close duration in milliseconds. | number |  | 
+| OpenDuration | Current open duration in seconds. | number |  | 
+| OpenDurationMs | Current open duration in milliseconds. | number |  | 
+| Phase | Current animation phase: "opening", "closing", or "idle". | string |  | 
+| Progress | 0–1 progress of the current animation. 0 when idle or in delay. | number |  | 
 
 
 ---
 ## Changelog
 
-### Version 0.0.0.0
+**1.0.1.0**
+- **Changed:** - update to take durations in seconds or ms
 
-**Added:**
-Initial release.
+**1.0.0.0**
 
----
+**0.0.0.0**
+- **Added:** Initial release.
