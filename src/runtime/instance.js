@@ -1,6 +1,21 @@
 import { id, addonType } from "../../config.caw.js";
 import AddonTypeMap from "../../template/addonTypeMap.js";
 
+// Combo item keys in declaration order, so a 0-based combo index (which is what both properties
+// and ACE params actually deliver at runtime) can be turned into the key strings that
+// _getAnimStartState / _getAnimEndState / _applyEasing switch on. Order must match config.caw.js
+// and the matching ACE param item lists. Kept module-private: ACEs go through the
+// _setOpenAnimation / _setCloseAnimation / _isInPhase methods rather than importing these.
+const ANIM_KEYS = [
+  "fade", "scale_up", "scale_down", "slide_left", "slide_right",
+  "slide_up", "slide_down", "pop", "none",
+];
+const EASING_KEYS = [
+  "linear", "ease_in", "ease_out", "ease_in_out", "quadratic_out", "quartic_out",
+  "exponential_out", "circular_out", "back_out", "elastic_out", "bounce_out",
+];
+const PHASE_KEYS = ["opening", "closing", "idle"];
+
 export default function (parentClass) {
   return class extends parentClass {
     constructor() {
@@ -10,13 +25,17 @@ export default function (parentClass) {
       // 0=startHidden
       // 1=openAnimation 2=openEasing 3=openDuration 4=openDelay
       // 5=closeAnimation 6=closeEasing 7=closeDuration 8=closeDelay
+      // COMBO properties arrive as 0-based INDICES, not the item keys. Everything downstream
+      // (_getAnimStartState, _applyEasing) switches on the key strings, so they are mapped here
+      // — without this every switch falls through to its default and the animation silently
+      // degrades to "no visible change".
       this._startHidden = properties[0];
-      this._openAnim = properties[1];
-      this._openEasing = properties[2];
+      this._openAnim = ANIM_KEYS[properties[1]] ?? properties[1];
+      this._openEasing = EASING_KEYS[properties[2]] ?? properties[2];
       this._openDuration = properties[3];
       this._openDelay = properties[4];
-      this._closeAnim = properties[5];
-      this._closeEasing = properties[6];
+      this._closeAnim = ANIM_KEYS[properties[5]] ?? properties[5];
+      this._closeEasing = EASING_KEYS[properties[6]] ?? properties[6];
       this._closeDuration = properties[7];
       this._closeDelay = properties[8];
 
@@ -43,6 +62,10 @@ export default function (parentClass) {
       this._currentEasing = "linear";
       this._onCompleteCallback = null;
       this._openState = false;
+      // Set when UIDirector plays this with { unscaled: true }: UI transitions run on real time so
+      // a screen that pauses the game (timescale 0) still animates.
+      this._unscaledTime = false;
+      this._lastTickMs = undefined;
     }
 
     // ─── Lifecycle ────────────────────────────────────────────────────────────
@@ -75,7 +98,7 @@ export default function (parentClass) {
     _tick() {
       if (this._phase === "idle") return;
 
-      const dtMs = this.runtime.dt * 1000;
+      const dtMs = this._frameDeltaMs();
 
       if (this._inDelay) {
         this._delayElapsed += dtMs;
@@ -122,6 +145,25 @@ export default function (parentClass) {
       if (t >= 1) this._completeAnimation();
     }
 
+    _frameDeltaMs() {
+      const scaledMs = this.runtime.dt * 1000;
+      if (!this._unscaledTime) return scaledMs;
+      const now = performance.now();
+      const prev = this._lastTickMs;
+      this._lastTickMs = now;
+      if (prev === undefined) {
+        const ts = this.runtime.timeScale;
+        return ts > 0 ? scaledMs / ts : 1000 / 60;
+      }
+      // Capped so a suspended tab does not finish the animation in one jump.
+      return Math.min(Math.max(now - prev, 0), 250);
+    }
+
+    _setTimeMode(options) {
+      this._unscaledTime = !!options?.unscaled;
+      this._lastTickMs = undefined;
+    }
+
     _completeAnimation() {
       const wasOpening = this._phase === "opening";
 
@@ -155,8 +197,9 @@ export default function (parentClass) {
 
     // ─── Public interface (duck-typed for UIDirector) ─────────────────────────
 
-    _playOpen(onComplete) {
+    _playOpen(onComplete, options) {
       this._onCompleteCallback = onComplete || null;
+      this._setTimeMode(options);
 
       if (this._openAnim === "none") {
         this._applyState(this._getRestState());
@@ -186,8 +229,9 @@ export default function (parentClass) {
       this._setTicking(true);
     }
 
-    _playClose(onComplete) {
+    _playClose(onComplete, options) {
       this._onCompleteCallback = onComplete || null;
+      this._setTimeMode(options);
 
       const effectiveCloseAnim = this._mirrorClose ? this._openAnim : this._closeAnim;
 
@@ -245,6 +289,26 @@ export default function (parentClass) {
 
     _isAnimating() {
       return this._phase !== "idle";
+    }
+
+    _isInPhase(phase) {
+      return this._phase === (PHASE_KEYS[phase] ?? phase);
+    }
+
+    // ─── Runtime config setters ───────────────────────────────────────────────
+    // Called from the Config ACEs. Combo params arrive as 0-based indices, so the
+    // key mapping lives here alongside the switches that consume the key strings.
+
+    _setOpenAnimation(type, easing, durationMs) {
+      this._openAnim = ANIM_KEYS[type] ?? type;
+      this._openEasing = EASING_KEYS[easing] ?? easing;
+      this._openDuration = Math.max(durationMs, 0);
+    }
+
+    _setCloseAnimation(type, easing, durationMs) {
+      this._closeAnim = ANIM_KEYS[type] ?? type;
+      this._closeEasing = EASING_KEYS[easing] ?? easing;
+      this._closeDuration = Math.max(durationMs, 0);
     }
 
     _finishAnimation() {

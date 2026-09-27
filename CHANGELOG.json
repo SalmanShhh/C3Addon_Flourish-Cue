@@ -13,5 +13,10 @@
     "added": "",
     "changed": "- update to take durations in seconds or ms",
     "fixed": ""
+  },
+  "1.0.2.0": {
+    "added": "",
+    "changed": "- When UIDirector plays an object ({ unscaled: true }), it animates on real time, so pause screens (timescale 0) still animate. Play open/close actions still follow game time.",
+    "fixed": "- Animation and easing properties (and Set open/close animation) arrive as combo indices and silently fell back to no visible animation.\n- The seconds/ms unit in Set open/close animation and Set delays was never recognised, so ms values were treated as seconds.\n- Is in phase never matched, because the phase combo index was compared to a string."
   }
 }

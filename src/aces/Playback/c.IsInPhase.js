@@ -22,5 +22,5 @@ export const config = {
 export const expose = true;
 
 export default function (phase) {
-  return this._phase === phase;
+  return this._isInPhase(phase);
 }

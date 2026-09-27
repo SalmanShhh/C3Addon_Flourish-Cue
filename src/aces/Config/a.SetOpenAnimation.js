@@ -62,8 +62,7 @@ export const config = {
 export const expose = true;
 
 export default function (type, easing, duration, unit) {
-  this._openAnim = type;
-  this._openEasing = easing;
-  const ms = unit === "ms" ? duration : duration * 1000;
-  this._openDuration = Math.max(ms, 0);
+  // Combo param: 0 = seconds, 1 = ms.
+  const ms = (unit === 1 || unit === "ms") ? duration : duration * 1000;
+  this._setOpenAnimation(type, easing, ms);
 }

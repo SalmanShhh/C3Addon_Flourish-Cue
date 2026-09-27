@@ -1,14 +1,17 @@
 <img src="./src/icon.svg" width="100" /><br>
 # FlourishCue
 <i>Per-object open/close animations that play in time with UIDirector page transitions. Animate each UI object independently with its own type, easing, duration, and delay.</i> <br>
-### Version 1.0.1.0
+### Version 1.0.2.0
 
-[<img src="https://placehold.co/200x50/4493f8/FFF?text=Download&font=montserrat" width="200"/>](https://github.com/SalmanShhh/C3Addon_Flourish-Cue/releases/download/salmanshh_flourishcue-1.0.1.0.c3addon/salmanshh_flourishcue-1.0.1.0.c3addon)
+[<img src="https://placehold.co/200x50/4493f8/FFF?text=Download&font=montserrat" width="200"/>](https://github.com/SalmanShhh/C3Addon_Flourish-Cue/releases/download/salmanshh_flourishcue-1.0.2.0.c3addon/salmanshh_flourishcue-1.0.2.0.c3addon)
 <br>
 <sub> [See all releases](https://github.com/SalmanShhh/C3Addon_Flourish-Cue/releases) </sub> <br>
 
-#### What's New in 1.0.1.0
-- **Changed:** - update to take durations in seconds or ms
+#### What's New in 1.0.2.0
+- **Changed:** - When UIDirector plays an object ({ unscaled: true }), it animates on real time, so pause screens (timescale 0) still animate. Play open/close actions still follow game time.
+- **Fixed:** - Animation and easing properties (and Set open/close animation) arrive as combo indices and silently fell back to no visible animation.
+- **Fixed:** - The seconds/ms unit in Set open/close animation and Set delays was never recognised, so ms values were treated as seconds.
+- **Fixed:** - Is in phase never matched, because the phase combo index was compared to a string.
 
 <sub>[View full changelog](#changelog)</sub>
 
@@ -101,6 +104,12 @@ npm run dev
 
 ---
 ## Changelog
+
+**1.0.2.0**
+- **Changed:** - When UIDirector plays an object ({ unscaled: true }), it animates on real time, so pause screens (timescale 0) still animate. Play open/close actions still follow game time.
+- **Fixed:** - Animation and easing properties (and Set open/close animation) arrive as combo indices and silently fell back to no visible animation.
+- **Fixed:** - The seconds/ms unit in Set open/close animation and Set delays was never recognised, so ms values were treated as seconds.
+- **Fixed:** - Is in phase never matched, because the phase combo index was compared to a string.
 
 **1.0.1.0**
 - **Changed:** - update to take durations in seconds or ms

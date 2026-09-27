@@ -313,16 +313,16 @@ The sequence on **open** is:
 1. UIDirector makes the layer visible.
 2. It collects every FlourishCue object on the layer.
 3. It tells each one to play its open animation, and waits for all of them (plus its own layer-level animation) to report complete.
-4. Only once every object has finished does UIDirector consider the screen fully opened and fire its own "fully opened" trigger.
+4. Only once every object has finished does UIDirector consider the screen open and fire its own **On layer opened** trigger.
 
 The sequence on **close** mirrors this: every FlourishCue object plays its close animation, UIDirector waits for all of them to finish, then hides the layer.
 
 ```
 Event: On start of layout
-  Action: UIDirector -> Setup: Screen Layer "Main Menu"
-  Action: UIDirector -> Show screen "Main Menu"
+  Action: UIDirector -> Setup layer "Main Menu" as Screen
+  Action: UIDirector -> Go to screen "Main Menu" (Push)
   // Title, buttons, and artwork on "Main Menu" each play their own open animation.
-  // UIDirector's "On layer fully opened" fires only after the slowest one finishes.
+  // UIDirector's "On layer opened" fires only after the slowest one finishes.
 ```
 
 ### Why you do not call Play open yourself
@@ -330,6 +330,14 @@ Event: On start of layout
 When UIDirector owns the layer, it is the one calling open and close on each object. If you also call **Play open** manually, you fight UIDirector's coordination and its completion barrier may not line up with what is on screen. On UIDirector-managed layers, configure each object's animation (in the Properties bar or with the Set actions) and let UIDirector trigger playback.
 
 > **Start Hidden is optional under UIDirector.** UIDirector keeps a layer hidden until it is shown, and **Play open** snaps each object to its start pose before animating, so objects open cleanly whether or not **Start Hidden** is set. Leaving it off is fine. Turning it on for dialog content is harmless and guarantees the object is never momentarily visible if the layer is briefly shown for another reason.
+
+### FlourishCue owns its object outright
+
+UIDirector animates the objects on a layer itself for slide and scale transitions, but it **excludes every object that carries FlourishCue** from that pass. Two systems writing one object's position is a fight nobody wins, so the rule is simple: if an object has FlourishCue, FlourishCue moves it, and UIDirector moves everything else. You never have to think about which one is in charge.
+
+This also means FlourishCue works correctly on objects parented to a moving or anchored parent. Positions are stored parent-relative, so an object animates against wherever its parent currently is.
+
+If UIDirector had to suspend another behavior for the transition (an **Anchor**, or a cursor behavior that owns its own position), it keeps that behavior suspended until every FlourishCue animation has finished too. An anchored panel that also pops in never has Anchor switched back on halfway through its own animation.
 
 ### Combining layer animation with object animation
 
@@ -340,12 +348,12 @@ UIDirector can run its own animation on the whole layer (a fade or slide of the 
 
 ### Skipping transitions reaches objects too
 
-UIDirector's **Finish animation instantly** (for one layer) and **Skip all animations** (for everything) propagate down to FlourishCue. Any FlourishCue object that is mid-animation is snapped to its end state and its complete trigger fires, so a fast layout change leaves everything in a clean, finished state.
+UIDirector's **Finish animation** action propagates down to FlourishCue. Naming one layer finishes that layer; leaving the layer name blank finishes everything. Any FlourishCue object that is mid-animation is snapped to its end state and its complete trigger fires, so a fast layout change leaves everything in a clean, finished state.
 
 ```
 Event: On "Return to Menu" -> On clicked
-  Action: UIDirector -> Skip all animations
-  Action: UIDirector -> Go to layout "Menu"
+  Action: UIDirector -> Finish animation on ""      // blank name = every running animation
+  Action: System -> Go to layout "Menu"
   // Every in-flight FlourishCue object finishes instantly before the layout changes
 ```
 

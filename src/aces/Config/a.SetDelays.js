@@ -32,7 +32,8 @@ export const config = {
 export const expose = true;
 
 export default function (openDelay, closeDelay, unit) {
-  const scale = unit === "ms" ? 1 : 1000;
+  // Combo param: 0 = seconds, 1 = ms.
+  const scale = (unit === 1 || unit === "ms") ? 1 : 1000;
   this._openDelay = Math.max(openDelay * scale, 0);
   this._closeDelay = Math.max(closeDelay * scale, 0);
 }
