@@ -1,6 +1,7 @@
 export const config = {
   returnType: "number",
-  description: "0–1 progress of the current animation. 0 when idle or in delay.",
+  description:
+    "How far the current animation is, from 0 to 1. 0 when nothing is playing or during the delay.",
   params: [],
 };
 

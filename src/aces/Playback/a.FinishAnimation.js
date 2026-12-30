@@ -1,8 +1,8 @@
 export const config = {
-  listName: "Finish animation",
-  displayText: "Finish current animation instantly",
+  listName: "Skip animation",
+  displayText: "Skip animation",
   description:
-    "Jump the current animation to its end state immediately and fire the complete trigger.",
+    "Jump to the end of the animation that is playing. On opened or On closed still triggers.",
   params: [],
 };
 

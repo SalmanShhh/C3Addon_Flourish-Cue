@@ -1,6 +1,7 @@
 export const config = {
   returnType: "number",
-  description: "Current close duration in seconds.",
+  description:
+    "Length of the close animation in seconds, without its delay.",
   params: [],
 };
 

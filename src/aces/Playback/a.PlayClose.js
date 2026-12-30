@@ -1,7 +1,9 @@
 export const config = {
-  listName: "Play close",
-  displayText: "Play close animation",
-  description: "Play the close animation. For standalone use without UIDirector.",
+  highlight: true,
+  listName: "Close",
+  displayText: "Close",
+  description:
+    "Hide the object with its close animation. Does nothing if it is already closed. On a UIDirector layer this happens by itself.",
   params: [],
 };
 

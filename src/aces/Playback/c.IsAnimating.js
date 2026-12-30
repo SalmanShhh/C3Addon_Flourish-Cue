@@ -1,7 +1,9 @@
+// Deprecated in 1.1: hidden in the editor, kept so existing projects still work. Replaced by Is animating with a choice of opening, closing or both.
 export const config = {
-  listName: "Is animating",
+  isDeprecated: true,
+  listName: "Is animating (deprecated)",
   displayText: "Is animating",
-  description: "True while an open or close animation is currently running.",
+  description: "Use Is animating with a choice of opening, closing or both instead.",
   isInvertible: true,
   params: [],
 };

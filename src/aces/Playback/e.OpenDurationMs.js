@@ -1,6 +1,8 @@
+// Deprecated in 1.1: hidden in the editor, kept so existing projects still work. Replaced by OpenDuration.
 export const config = {
+  isDeprecated: true,
   returnType: "number",
-  description: "Current open duration in milliseconds.",
+  description: "Deprecated. Use OpenDuration instead.",
   params: [],
 };
 

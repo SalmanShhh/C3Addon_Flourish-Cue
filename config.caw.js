@@ -14,7 +14,7 @@ export const minConstructVersion = undefined;
 export const author = "SalmanShh";
 export const website = "https://www.construct.net";
 export const documentation = "https://www.construct.net";
-export const description = "Per-object open/close animations that play in time with UIDirector page transitions. Animate each UI object independently with its own type, easing, duration, and delay.";
+export const description = "Open and close animations for any object: popups, menus, buttons and messages. Works on its own or together with UIDirector screens and popups.";
 export const category = ADDON_CATEGORY.GENERAL;
 
 export const hasDomside = false;
@@ -39,8 +39,8 @@ export const files = {
 
 // categories that are not filled will use the folder name
 export const aceCategories = {
-  Playback: "Playback",
-  Config: "Config",
+  Playback: "Open and close",
+  Config: "Animation settings",
 };
 
 export const info = {
@@ -84,12 +84,14 @@ export const info = {
 // Property indices: 0=startHidden
 //  1=openAnimation 2=openEasing 3=openDuration 4=openDelay
 //  5=closeAnimation 6=closeEasing 7=closeDuration 8=closeDelay
+//  9=slideDistance 10=hideWhenClosed
+// Properties and combo items are read by position: only ever add new ones at the end.
 export const properties = [
   {
     type: PROPERTY_TYPE.CHECK,
     id: "startHidden",
     name: "Start Hidden",
-    desc: "Begin in the closed state at layout start, ready to be played open. Set true for popups/dialogs; leave false for elements that should be visible on load.",
+    desc: "Start closed, for things you open later such as a popup. Leave off for things that are on screen from the start.",
     options: {
       initialValue: false,
     },
@@ -98,19 +100,19 @@ export const properties = [
     type: PROPERTY_TYPE.COMBO,
     id: "openAnimation",
     name: "Open Animation",
-    desc: "Animation type played when the object opens.",
+    desc: "How the object appears.",
     options: {
       initialValue: "scale_up",
       items: [
         { fade: "Fade" },
-        { scale_up: "Scale Up" },
-        { scale_down: "Scale Down" },
-        { slide_left: "Slide Left" },
-        { slide_right: "Slide Right" },
-        { slide_up: "Slide Up" },
-        { slide_down: "Slide Down" },
+        { scale_up: "Scale from small" },
+        { scale_down: "Scale from large" },
+        { slide_left: "Slide left" },
+        { slide_right: "Slide right" },
+        { slide_up: "Slide up" },
+        { slide_down: "Slide down" },
         { pop: "Pop" },
-        { none: "None" },
+        { none: "None (instant)" },
       ],
     },
   },
@@ -118,7 +120,7 @@ export const properties = [
     type: PROPERTY_TYPE.COMBO,
     id: "openEasing",
     name: "Open Easing",
-    desc: "Easing curve for the open animation.",
+    desc: "How the open animation speeds up and slows down. Back, Elastic and Bounce overshoot or bounce.",
     options: {
       initialValue: "back_out",
       items: [
@@ -140,7 +142,7 @@ export const properties = [
     type: PROPERTY_TYPE.INTEGER,
     id: "openDuration",
     name: "Open Duration (ms)",
-    desc: "Length of the open animation in milliseconds.",
+    desc: "Length of the open animation in milliseconds. 1000 = 1 second.",
     options: {
       initialValue: 300,
       minValue: 0,
@@ -150,7 +152,7 @@ export const properties = [
     type: PROPERTY_TYPE.INTEGER,
     id: "openDelay",
     name: "Open Delay (ms)",
-    desc: "Wait before the open animation starts. Stagger objects on a page by incrementing this.",
+    desc: "Wait this long before the open animation starts. Give each object a longer delay to open them one after another.",
     options: {
       initialValue: 0,
       minValue: 0,
@@ -160,19 +162,20 @@ export const properties = [
     type: PROPERTY_TYPE.COMBO,
     id: "closeAnimation",
     name: "Close Animation",
-    desc: "Animation type played when the object closes.",
+    desc: "How the object disappears. Reverse of opening plays the open animation backwards.",
     options: {
-      initialValue: "scale_down",
+      initialValue: "scale_up",
       items: [
         { fade: "Fade" },
-        { scale_up: "Scale Up" },
-        { scale_down: "Scale Down" },
-        { slide_left: "Slide Left" },
-        { slide_right: "Slide Right" },
-        { slide_up: "Slide Up" },
-        { slide_down: "Slide Down" },
+        { scale_up: "Scale to small" },
+        { scale_down: "Scale to large" },
+        { slide_left: "Slide left" },
+        { slide_right: "Slide right" },
+        { slide_up: "Slide up" },
+        { slide_down: "Slide down" },
         { pop: "Pop" },
-        { none: "None" },
+        { none: "None (instant)" },
+        { reverse_open: "Reverse of opening" },
       ],
     },
   },
@@ -180,7 +183,7 @@ export const properties = [
     type: PROPERTY_TYPE.COMBO,
     id: "closeEasing",
     name: "Close Easing",
-    desc: "Easing curve for the close animation.",
+    desc: "How the close animation speeds up and slows down.",
     options: {
       initialValue: "ease_in",
       items: [
@@ -202,7 +205,7 @@ export const properties = [
     type: PROPERTY_TYPE.INTEGER,
     id: "closeDuration",
     name: "Close Duration (ms)",
-    desc: "Length of the close animation in milliseconds.",
+    desc: "Length of the close animation in milliseconds. 1000 = 1 second.",
     options: {
       initialValue: 200,
       minValue: 0,
@@ -212,10 +215,29 @@ export const properties = [
     type: PROPERTY_TYPE.INTEGER,
     id: "closeDelay",
     name: "Close Delay (ms)",
-    desc: "Wait before the close animation starts.",
+    desc: "Wait this long before the close animation starts.",
     options: {
       initialValue: 0,
       minValue: 0,
+    },
+  },
+  {
+    type: PROPERTY_TYPE.INTEGER,
+    id: "slideDistance",
+    name: "Slide Distance (px)",
+    desc: "How far the slide animations move the object. 0 = automatic: its size plus 100 pixels.",
+    options: {
+      initialValue: 0,
+      minValue: 0,
+    },
+  },
+  {
+    type: PROPERTY_TYPE.CHECK,
+    id: "hideWhenClosed",
+    name: "Hide When Closed",
+    desc: "Make the object invisible once it is closed. Turn off for a drawer that should stay partly on screen.",
+    options: {
+      initialValue: true,
     },
   },
 ];

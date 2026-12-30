@@ -1,19 +1,21 @@
 export const config = {
-  listName: "Is in phase",
-  displayText: "Is in phase {0}",
-  description: "True when the current animation phase matches the given value.",
   isInvertible: true,
+  listName: "Is animating",
+  displayText: "Is {0}",
+  description:
+    "Check whether the object is opening, closing or not animating.",
   params: [
     {
       id: "phase",
-      name: "Phase",
-      desc: "The phase to check against.",
+      name: "State",
+      desc: "What to check for.",
       type: "combo",
-      initialValue: "opening",
+      initialValue: "any",
       items: [
-        { opening: "Opening" },
-        { closing: "Closing" },
-        { idle: "Idle" },
+        { opening: "opening" },
+        { closing: "closing" },
+        { idle: "not animating" },
+        { any: "opening or closing" },
       ],
     },
   ],

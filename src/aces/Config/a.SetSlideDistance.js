@@ -1,13 +1,13 @@
 export const config = {
   listName: "Set slide distance",
-  displayText: "Set slide distance to {0} px",
+  displayText: "Set slide distance to {0} pixels",
   description:
-    "Override the slide distance for slide animations. Set to 0 for auto (object size + 100 px buffer).",
+    "Set how far the slide animations move the object.",
   params: [
     {
       id: "pixels",
       name: "Pixels",
-      desc: "Slide distance in pixels. 0 = auto (object bounding-box + 100 px).",
+      desc: "Distance in pixels. 0 = automatic: the size of the object plus 100.",
       type: "number",
       initialValue: "0",
     },

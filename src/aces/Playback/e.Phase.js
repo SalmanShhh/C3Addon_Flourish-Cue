@@ -1,6 +1,7 @@
 export const config = {
   returnType: "string",
-  description: "Current animation phase: \"opening\", \"closing\", or \"idle\".",
+  description:
+    "\"opening\", \"closing\", or \"idle\" when nothing is playing.",
   params: [],
 };
 

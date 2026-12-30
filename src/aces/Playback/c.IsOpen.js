@@ -1,14 +1,14 @@
 export const config = {
+  isInvertible: true,
   listName: "Is open",
   displayText: "Is open",
   description:
-    "True when the object is at or animating toward the resting (open) state.",
-  isInvertible: true,
+    "True while the object is open or opening. Invert it for closed or closing.",
   params: [],
 };
 
 export const expose = true;
 
 export default function () {
-  return this._phase === "opening" || (this._phase === "idle" && this._openState);
+  return this._isOpenOrOpening();
 }

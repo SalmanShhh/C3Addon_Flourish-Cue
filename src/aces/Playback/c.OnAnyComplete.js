@@ -1,8 +1,9 @@
+// Deprecated in 1.1: hidden in the editor, kept so existing projects still work. Replaced by On opened and On closed.
 export const config = {
-  listName: "On any complete",
+  isDeprecated: true,
+  listName: "On any complete (deprecated)",
   displayText: "On any phase complete",
-  description:
-    "Triggered when either the open or close animation finishes. Check Phase expression to identify which.",
+  description: "Use On opened and On closed instead.",
   isTrigger: true,
   params: [],
 };

@@ -1,8 +1,9 @@
+// Deprecated in 1.1: hidden in the editor, kept so existing projects still work. Replaced by Set delay.
 export const config = {
-  listName: "Set delays",
+  isDeprecated: true,
+  listName: "Set delays (deprecated)",
   displayText: "Set open delay {0} close delay {1} {2}",
-  description:
-    "Set the open and close delays. Stagger objects on a page by giving each an incrementing open delay.",
+  description: "Use Set delay instead.",
   params: [
     {
       id: "openDelay",

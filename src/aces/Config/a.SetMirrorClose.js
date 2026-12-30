@@ -1,8 +1,9 @@
+// Deprecated in 1.1: hidden in the editor, kept so existing projects still work. Replaced by Set animation (closing, Reverse of opening).
 export const config = {
-  listName: "Set mirror close",
+  isDeprecated: true,
+  listName: "Set mirror close (deprecated)",
   displayText: "Set mirror close: {0}",
-  description:
-    "When enabled, the close animation reverses the open animation direction instead of using the configured close animation.",
+  description: "Use Set animation (closing, Reverse of opening) instead.",
   params: [
     {
       id: "enabled",

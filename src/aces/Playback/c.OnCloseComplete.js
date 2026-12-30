@@ -1,8 +1,10 @@
 export const config = {
-  listName: "On close complete",
-  displayText: "On close complete",
-  description: "Triggered when the close animation finishes and the object is in its hidden state.",
+  highlight: true,
   isTrigger: true,
+  listName: "On closed",
+  displayText: "On closed",
+  description:
+    "Triggered when the close animation has finished and the object is hidden. Destroy the object here if you no longer need it.",
   params: [],
 };
 

@@ -115,8 +115,8 @@ If the object lives on a UIDirector-managed layer, you do **not** call Play open
 
 ```
 Event: On start of layout
-  Action: UIDirector -> Setup: Screen Layer "Main Menu"
-  Action: UIDirector -> Show screen "Main Menu"
+  Action: UIDirector -> Set up layer "Main Menu" as Screen
+  Action: UIDirector -> Go to screen "Main Menu" (Open on top)
   // Every FlourishCue object on the "Main Menu" layer plays its open animation now
 ```
 
@@ -313,16 +313,16 @@ The sequence on **open** is:
 1. UIDirector makes the layer visible.
 2. It collects every FlourishCue object on the layer.
 3. It tells each one to play its open animation, and waits for all of them (plus its own layer-level animation) to report complete.
-4. Only once every object has finished does UIDirector consider the screen open and fire its own **On layer opened** trigger.
+4. Only once every object has finished does UIDirector consider the screen open and fire its own **On opened** trigger.
 
 The sequence on **close** mirrors this: every FlourishCue object plays its close animation, UIDirector waits for all of them to finish, then hides the layer.
 
 ```
 Event: On start of layout
-  Action: UIDirector -> Setup layer "Main Menu" as Screen
-  Action: UIDirector -> Go to screen "Main Menu" (Push)
+  Action: UIDirector -> Set up layer "Main Menu" as Screen
+  Action: UIDirector -> Go to screen "Main Menu" (Open on top)
   // Title, buttons, and artwork on "Main Menu" each play their own open animation.
-  // UIDirector's "On layer opened" fires only after the slowest one finishes.
+  // UIDirector's "On opened" fires only after the slowest one finishes.
 ```
 
 ### Why you do not call Play open yourself
@@ -343,16 +343,16 @@ If UIDirector had to suspend another behavior for the transition (an **Anchor**,
 
 UIDirector can run its own animation on the whole layer (a fade or slide of the entire screen) at the same time as each object's FlourishCue animation. Two common recipes:
 
-- **Layer does nothing, objects do everything.** Set the UIDirector layer animation to `none`. Each object's FlourishCue animation provides all the motion. This gives the cleanest staggered, per-object look.
-- **Layer fades, objects move.** Set a short layer fade in UIDirector and give objects slides or pops. The screen fades in as a whole while individual elements also animate.
+- **Layer does nothing, objects do everything.** Pick *None (instant)* as the animation in UIDirector's **Set up layer** action. Each object's FlourishCue animation provides all the motion. This gives the cleanest staggered, per-object look.
+- **Layer fades, objects move.** Pick *Fade* in **Set up layer** (or a shorter one with **Set animation**) and give objects slides or pops. The screen fades in as a whole while individual elements also animate.
 
 ### Skipping transitions reaches objects too
 
-UIDirector's **Finish animation** action propagates down to FlourishCue. Naming one layer finishes that layer; leaving the layer name blank finishes everything. Any FlourishCue object that is mid-animation is snapped to its end state and its complete trigger fires, so a fast layout change leaves everything in a clean, finished state.
+UIDirector's **Skip animation** action propagates down to FlourishCue. Naming one layer finishes that layer; leaving the layer name blank finishes everything. Any FlourishCue object that is mid-animation is snapped to its end state and its complete trigger fires, so a fast layout change leaves everything in a clean, finished state.
 
 ```
 Event: On "Return to Menu" -> On clicked
-  Action: UIDirector -> Finish animation on ""      // blank name = every running animation
+  Action: UIDirector -> Skip animation of ""      // blank name = every running animation
   Action: System -> Go to layout "Menu"
   // Every in-flight FlourishCue object finishes instantly before the layout changes
 ```
@@ -691,8 +691,8 @@ Lets UIDirector drive per-object motion during page transitions.
 
 ```
 Event: On start of layout
-  Action: UIDirector -> Setup: Screen Layer "Main Menu"
-  Action: UIDirector -> Show screen "Main Menu"
+  Action: UIDirector -> Set up layer "Main Menu" as Screen
+  Action: UIDirector -> Go to screen "Main Menu" (Open on top)
   // Title, Play button, and Settings button each play their own FlourishCue open
 ```
 
@@ -702,11 +702,11 @@ Event: On start of layout
 
 ```
 Event: On "Quit to Title" -> On clicked
-  Action: UIDirector -> Skip all animations
-  Action: UIDirector -> Go to layout "Title"
+  Action: UIDirector -> Skip animation of ""
+  Action: System -> Go to layout "Title"
 ```
 
-Tip: Skip all animations reaches every FlourishCue object on every managed layer and snaps each to its finished state.
+Tip: **Skip animation** with a blank layer name reaches every FlourishCue object on every managed layer and snaps each to its finished state.
 
 ---
 
@@ -820,7 +820,7 @@ Trigger: Card -> FlourishCue: On open started
 
 #### Layer structure
 ```
-[!UI]
+[UI]
     [Shop]
         Header  (FlourishCue: Slide Down)
         Grid    (FlourishCue: Scale Up, open delay 0.1)
@@ -831,12 +831,12 @@ Trigger: Card -> FlourishCue: On open started
 #### Event sheet
 ```
 Event: On start of layout
-  Action: UIDirector -> Setup: Screen Layer "Shop"
-  Action: UIDirector -> Setup: Screen Layer "Main Menu"
-  Action: UIDirector -> Show screen "Main Menu"
+  Action: UIDirector -> Set up layer "Shop" as Screen
+  Action: UIDirector -> Set up layer "Main Menu" as Screen
+  Action: UIDirector -> Go to screen "Main Menu" (Open on top)
 
 Event: Button "Open Shop" -> On clicked
-  Action: UIDirector -> Show screen "Shop"
+  Action: UIDirector -> Go to screen "Shop" (Open on top)
   // Header drops in, grid pops a beat later, footer rises last
 ```
 
@@ -965,22 +965,22 @@ Tip: In standalone mode avoid `Scale Down` as a close type unless you hide the o
 
 ---
 
-### Use Case 16 - Pause menu overlay with UIDirector timescale
+### Use Case 16 - Pause menu that stops the game with UIDirector
 
 **Scenario:** A pause menu pops in while the game freezes, using UIDirector for the layer and FlourishCue for the panel.
 
 ```
 Event: On start of layout
-  Action: UIDirector -> Track layer "Pause", Normal, Modal: true
-  Action: UIDirector -> Set layer timescale "Pause", 1, 0
+  Action: UIDirector -> Set up layer "Pause" as Screen
+  Action: UIDirector -> Set game time scale to 0 while "Pause" is open
   // PausePanel carries FlourishCue: Scale Up, Back Out
 
 Event: Key "Escape" -> On pressed
-  Action: UIDirector -> Show screen "Pause"
-  // Game freezes; PausePanel still pops in because the menu runs at timescale 1
+  Action: UIDirector -> Go to screen "Pause" (Open on top)
+  // Game freezes; PausePanel still pops in because UIDirector plays it on real time
 ```
 
-Tip: UIDirector keeps the menu's instances animating at full speed even while the world is frozen, so FlourishCue motion plays during a pause.
+Tip: Animations that UIDirector starts run on real time, so FlourishCue motion still plays while the game is paused. An animation you start yourself with **Play open** or **Play close** follows game time and waits until the game resumes.
 
 ---
 
@@ -1071,7 +1071,7 @@ Tip: Reading `OpenDuration` keeps follow-up timing in sync even if you change th
 
 **Deckbuilder:** Deal cards with a per-instance delay cascade and a flip sound on each On open started.
 
-**Tactics game:** Slide ability tooltips up and scale unit-detail panels in while gameplay is frozen via UIDirector timescale.
+**Tactics game:** Slide ability popups up and scale unit-detail panels in while gameplay is paused with UIDirector's **Set game time scale while open**.
 
 **Stealth game:** Fade alert indicators in fast with Linear easing and out just as quickly, no overshoot to distract.
 
@@ -1262,4 +1262,4 @@ Event: On load complete
 
 - **One FlourishCue per object.** The behavior allows only one instance per object. To give an object more than one motion, change its settings at runtime with the Set actions between plays.
 
-- **Finish animation is your skip button.** It snaps the current animation to its end and fires the complete trigger, keeping any chained logic intact. UIDirector's Skip all animations does the same across every managed object at once.
+- **Finish animation is your skip button.** It snaps the current animation to its end and fires the complete trigger, keeping any chained logic intact. UIDirector's **Skip animation** with a blank layer name does the same for every managed object at once.

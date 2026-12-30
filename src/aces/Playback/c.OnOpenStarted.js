@@ -1,9 +1,9 @@
 export const config = {
-  listName: "On open started",
-  displayText: "On open started",
-  description:
-    "Triggered when the open animation begins (after any open delay elapses). Wire Audio: Play here for frame-accurate sound.",
   isTrigger: true,
+  listName: "On opening",
+  displayText: "On opening",
+  description:
+    "Triggered when the open animation starts, after its delay. A good place to play a sound.",
   params: [],
 };
 

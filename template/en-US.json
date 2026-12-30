@@ -5,35 +5,35 @@
     "behaviors": {
       "salmanshh_flourishcue": {
         "name": "FlourishCue",
-        "description": "Per-object open/close animations that play in time with UIDirector page transitions. Animate each UI object independently with its own type, easing, duration, and delay.",
+        "description": "Open and close animations for any object: popups, menus, buttons and messages. Works on its own or together with UIDirector screens and popups.",
         "help-url": "https://www.construct.net",
         "aceCategories": {
-          "Config": "Config",
-          "Playback": "Playback"
+          "Config": "Animation settings",
+          "Playback": "Open and close"
         },
         "properties": {
           "startHidden": {
             "name": "Start Hidden",
-            "desc": "Begin in the closed state at layout start, ready to be played open. Set true for popups/dialogs; leave false for elements that should be visible on load."
+            "desc": "Start closed, for things you open later such as a popup. Leave off for things that are on screen from the start."
           },
           "openAnimation": {
             "name": "Open Animation",
-            "desc": "Animation type played when the object opens.",
+            "desc": "How the object appears.",
             "items": {
               "fade": "Fade",
-              "scale_up": "Scale Up",
-              "scale_down": "Scale Down",
-              "slide_left": "Slide Left",
-              "slide_right": "Slide Right",
-              "slide_up": "Slide Up",
-              "slide_down": "Slide Down",
+              "scale_up": "Scale from small",
+              "scale_down": "Scale from large",
+              "slide_left": "Slide left",
+              "slide_right": "Slide right",
+              "slide_up": "Slide up",
+              "slide_down": "Slide down",
               "pop": "Pop",
-              "none": "None"
+              "none": "None (instant)"
             }
           },
           "openEasing": {
             "name": "Open Easing",
-            "desc": "Easing curve for the open animation.",
+            "desc": "How the open animation speeds up and slows down. Back, Elastic and Bounce overshoot or bounce.",
             "items": {
               "linear": "Linear",
               "ease_in": "Ease In",
@@ -50,30 +50,31 @@
           },
           "openDuration": {
             "name": "Open Duration (ms)",
-            "desc": "Length of the open animation in milliseconds."
+            "desc": "Length of the open animation in milliseconds. 1000 = 1 second."
           },
           "openDelay": {
             "name": "Open Delay (ms)",
-            "desc": "Wait before the open animation starts. Stagger objects on a page by incrementing this."
+            "desc": "Wait this long before the open animation starts. Give each object a longer delay to open them one after another."
           },
           "closeAnimation": {
             "name": "Close Animation",
-            "desc": "Animation type played when the object closes.",
+            "desc": "How the object disappears. Reverse of opening plays the open animation backwards.",
             "items": {
               "fade": "Fade",
-              "scale_up": "Scale Up",
-              "scale_down": "Scale Down",
-              "slide_left": "Slide Left",
-              "slide_right": "Slide Right",
-              "slide_up": "Slide Up",
-              "slide_down": "Slide Down",
+              "scale_up": "Scale to small",
+              "scale_down": "Scale to large",
+              "slide_left": "Slide left",
+              "slide_right": "Slide right",
+              "slide_up": "Slide up",
+              "slide_down": "Slide down",
               "pop": "Pop",
-              "none": "None"
+              "none": "None (instant)",
+              "reverse_open": "Reverse of opening"
             }
           },
           "closeEasing": {
             "name": "Close Easing",
-            "desc": "Easing curve for the close animation.",
+            "desc": "How the close animation speeds up and slows down.",
             "items": {
               "linear": "Linear",
               "ease_in": "Ease In",
@@ -90,24 +91,85 @@
           },
           "closeDuration": {
             "name": "Close Duration (ms)",
-            "desc": "Length of the close animation in milliseconds."
+            "desc": "Length of the close animation in milliseconds. 1000 = 1 second."
           },
           "closeDelay": {
             "name": "Close Delay (ms)",
-            "desc": "Wait before the close animation starts."
+            "desc": "Wait this long before the close animation starts."
+          },
+          "slideDistance": {
+            "name": "Slide Distance (px)",
+            "desc": "How far the slide animations move the object. 0 = automatic: its size plus 100 pixels."
+          },
+          "hideWhenClosed": {
+            "name": "Hide When Closed",
+            "desc": "Make the object invisible once it is closed. Turn off for a drawer that should stay partly on screen."
           }
         },
         "actions": {
           "RecaptureRestingState": {
-            "list-name": "Recapture resting state",
-            "display-text": "Recapture resting state",
-            "description": "Re-record the object's current position, size, and opacity as the resting target. Call after repositioning an object at runtime.",
+            "list-name": "Update open position",
+            "display-text": "Use the current position and size when open",
+            "description": "Call this after your events move or resize the object, so that it opens there from now on. Also works while the object is closed.",
             "params": {}
           },
+          "SetAnimation": {
+            "list-name": "Set animation",
+            "display-text": "Set {0} animation to {1} ({2}, {3} seconds)",
+            "description": "Change how the object opens, closes or both. Used from the next time it opens or closes.",
+            "params": {
+              "when": {
+                "name": "When",
+                "desc": "Which animation to change.",
+                "items": {
+                  "opening": "opening",
+                  "closing": "closing",
+                  "both": "opening and closing"
+                }
+              },
+              "type": {
+                "name": "Animation",
+                "desc": "How the object appears or disappears. When closing, the scale animations go to small or to large instead of from it.",
+                "items": {
+                  "fade": "Fade",
+                  "scale_up": "Scale from small",
+                  "scale_down": "Scale from large",
+                  "slide_left": "Slide left",
+                  "slide_right": "Slide right",
+                  "slide_up": "Slide up",
+                  "slide_down": "Slide down",
+                  "pop": "Pop",
+                  "none": "None (instant)",
+                  "reverse_open": "Reverse of opening (closing only)"
+                }
+              },
+              "easing": {
+                "name": "Easing",
+                "desc": "How the animation speeds up and slows down.",
+                "items": {
+                  "linear": "Linear",
+                  "ease_in": "Ease In",
+                  "ease_out": "Ease Out",
+                  "ease_in_out": "Ease In/Out",
+                  "quadratic_out": "Quadratic Out",
+                  "quartic_out": "Quartic Out",
+                  "exponential_out": "Exponential Out",
+                  "circular_out": "Circular Out",
+                  "back_out": "Back Out",
+                  "elastic_out": "Elastic Out",
+                  "bounce_out": "Bounce Out"
+                }
+              },
+              "seconds": {
+                "name": "Seconds",
+                "desc": "How long it takes, in seconds."
+              }
+            }
+          },
           "SetCloseAnimation": {
-            "list-name": "Set close animation",
+            "list-name": "Set close animation (deprecated)",
             "display-text": "Set close animation {0} easing {1} duration {2} {3}",
-            "description": "Override the close animation type, easing, and duration at runtime.",
+            "description": "Use Set animation instead.",
             "params": {
               "type": {
                 "name": "Type",
@@ -155,10 +217,30 @@
               }
             }
           },
+          "SetDelay": {
+            "list-name": "Set delay",
+            "display-text": "Set {0} delay to {1} seconds",
+            "description": "Wait before the animation starts. To open objects one after another, use a different delay for each one, such as Self.IID * 0.1.",
+            "params": {
+              "when": {
+                "name": "When",
+                "desc": "Which animation waits.",
+                "items": {
+                  "opening": "opening",
+                  "closing": "closing",
+                  "both": "opening and closing"
+                }
+              },
+              "seconds": {
+                "name": "Seconds",
+                "desc": "How long to wait, in seconds."
+              }
+            }
+          },
           "SetDelays": {
-            "list-name": "Set delays",
+            "list-name": "Set delays (deprecated)",
             "display-text": "Set open delay {0} close delay {1} {2}",
-            "description": "Set the open and close delays. Stagger objects on a page by giving each an incrementing open delay.",
+            "description": "Use Set delay instead.",
             "params": {
               "openDelay": {
                 "name": "Open Delay",
@@ -179,9 +261,9 @@
             }
           },
           "SetMirrorClose": {
-            "list-name": "Set mirror close",
+            "list-name": "Set mirror close (deprecated)",
             "display-text": "Set mirror close: {0}",
-            "description": "When enabled, the close animation reverses the open animation direction instead of using the configured close animation.",
+            "description": "Use Set animation (closing, Reverse of opening) instead.",
             "params": {
               "enabled": {
                 "name": "Enabled",
@@ -190,9 +272,9 @@
             }
           },
           "SetOpenAnimation": {
-            "list-name": "Set open animation",
+            "list-name": "Set open animation (deprecated)",
             "display-text": "Set open animation {0} easing {1} duration {2} {3}",
-            "description": "Override the open animation type, easing, and duration at runtime.",
+            "description": "Use Set animation instead.",
             "params": {
               "type": {
                 "name": "Type",
@@ -242,65 +324,87 @@
           },
           "SetSlideDistance": {
             "list-name": "Set slide distance",
-            "display-text": "Set slide distance to {0} px",
-            "description": "Override the slide distance for slide animations. Set to 0 for auto (object size + 100 px buffer).",
+            "display-text": "Set slide distance to {0} pixels",
+            "description": "Set how far the slide animations move the object.",
             "params": {
               "pixels": {
                 "name": "Pixels",
-                "desc": "Slide distance in pixels. 0 = auto (object bounding-box + 100 px)."
+                "desc": "Distance in pixels. 0 = automatic: the size of the object plus 100."
               }
             }
           },
           "FinishAnimation": {
-            "list-name": "Finish animation",
-            "display-text": "Finish current animation instantly",
-            "description": "Jump the current animation to its end state immediately and fire the complete trigger.",
+            "list-name": "Skip animation",
+            "display-text": "Skip animation",
+            "description": "Jump to the end of the animation that is playing. On opened or On closed still triggers.",
             "params": {}
           },
           "PlayClose": {
-            "list-name": "Play close",
-            "display-text": "Play close animation",
-            "description": "Play the close animation. For standalone use without UIDirector.",
+            "list-name": "Close",
+            "display-text": "Close",
+            "description": "Hide the object with its close animation. Does nothing if it is already closed. On a UIDirector layer this happens by itself.",
             "params": {}
           },
           "PlayOpen": {
-            "list-name": "Play open",
-            "display-text": "Play open animation",
-            "description": "Play the open animation. For standalone use without UIDirector.",
+            "list-name": "Open",
+            "display-text": "Open",
+            "description": "Show the object with its open animation. An object that is already open plays the animation again. On a UIDirector layer this happens by itself.",
             "params": {}
           },
+          "SetInstantly": {
+            "list-name": "Set open or closed",
+            "display-text": "Set {0} (no animation)",
+            "description": "Show or hide the object at once, without an animation and without triggers.",
+            "params": {
+              "state": {
+                "name": "State",
+                "desc": "Open shows the object, closed hides it.",
+                "items": {
+                  "open": "open",
+                  "closed": "closed"
+                }
+              }
+            }
+          },
           "SnapClose": {
-            "list-name": "Snap close",
+            "list-name": "Snap close (deprecated)",
             "display-text": "Snap to closed (no animation)",
-            "description": "Instantly place the object in its hidden state with no animation.",
+            "description": "Use Set open or closed instead.",
             "params": {}
           },
           "SnapOpen": {
-            "list-name": "Snap open",
+            "list-name": "Snap open (deprecated)",
             "display-text": "Snap to open (no animation)",
-            "description": "Instantly place the object at its resting state with no animation.",
+            "description": "Use Set open or closed instead.",
+            "params": {}
+          },
+          "Toggle": {
+            "list-name": "Toggle open",
+            "display-text": "Toggle open",
+            "description": "Close the object if it is open, open it if it is closed. Useful for one button or key that does both.",
             "params": {}
           }
         },
         "conditions": {
           "IsAnimating": {
-            "list-name": "Is animating",
+            "list-name": "Is animating (deprecated)",
             "display-text": "Is animating",
-            "description": "True while an open or close animation is currently running.",
+            "description": "Use Is animating with a choice of opening, closing or both instead.",
             "params": {}
           },
           "IsInPhase": {
-            "list-name": "Is in phase",
-            "display-text": "Is in phase {0}",
-            "description": "True when the current animation phase matches the given value.",
+            "list-name": "Is animating",
+            "display-text": "Is {0}",
+            "description": "Check whether the object is opening, closing or not animating.",
             "params": {
               "phase": {
-                "name": "Phase",
-                "desc": "The phase to check against.",
+                "name": "State",
+                "desc": "What to check for.",
                 "items": {
-                  "opening": "Opening",
-                  "closing": "Closing",
-                  "idle": "Idle"
+                  "opening": "opening",
+                  "closing": "closing",
+                  "idle": "not animating",
+                  "any": "opening or closing"
                 }
               }
             }
@@ -308,69 +412,69 @@
           "IsOpen": {
             "list-name": "Is open",
             "display-text": "Is open",
-            "description": "True when the object is at or animating toward the resting (open) state.",
+            "description": "True while the object is open or opening. Invert it for closed or closing.",
             "params": {}
           },
           "OnAnyComplete": {
-            "list-name": "On any complete",
+            "list-name": "On any complete (deprecated)",
             "display-text": "On any phase complete",
-            "description": "Triggered when either the open or close animation finishes. Check Phase expression to identify which.",
+            "description": "Use On opened and On closed instead.",
             "params": {}
           },
           "OnCloseComplete": {
-            "list-name": "On close complete",
-            "display-text": "On close complete",
-            "description": "Triggered when the close animation finishes and the object is in its hidden state.",
+            "list-name": "On closed",
+            "display-text": "On closed",
+            "description": "Triggered when the close animation has finished and the object is hidden. Destroy the object here if you no longer need it.",
             "params": {}
           },
           "OnCloseStarted": {
-            "list-name": "On close started",
-            "display-text": "On close started",
-            "description": "Triggered when the close animation begins (after any close delay elapses). Wire Audio: Play here for frame-accurate sound.",
+            "list-name": "On closing",
+            "display-text": "On closing",
+            "description": "Triggered when the close animation starts, after its delay. A good place to play a sound.",
             "params": {}
           },
           "OnOpenComplete": {
-            "list-name": "On open complete",
-            "display-text": "On open complete",
-            "description": "Triggered when the open animation finishes and the object is at its resting state.",
+            "list-name": "On opened",
+            "display-text": "On opened",
+            "description": "Triggered when the open animation has finished.",
             "params": {}
           },
           "OnOpenStarted": {
-            "list-name": "On open started",
-            "display-text": "On open started",
-            "description": "Triggered when the open animation begins (after any open delay elapses). Wire Audio: Play here for frame-accurate sound.",
+            "list-name": "On opening",
+            "display-text": "On opening",
+            "description": "Triggered when the open animation starts, after its delay. A good place to play a sound.",
             "params": {}
           }
         },
         "expressions": {
           "CloseDuration": {
             "translated-name": "CloseDuration",
-            "description": "Current close duration in seconds.",
+            "description": "Length of the close animation in seconds, without its delay.",
             "params": {}
           },
           "CloseDurationMs": {
             "translated-name": "CloseDurationMs",
-            "description": "Current close duration in milliseconds.",
+            "description": "Deprecated. Use CloseDuration instead.",
             "params": {}
           },
           "OpenDuration": {
             "translated-name": "OpenDuration",
-            "description": "Current open duration in seconds.",
+            "description": "Length of the open animation in seconds, without its delay.",
             "params": {}
           },
           "OpenDurationMs": {
             "translated-name": "OpenDurationMs",
-            "description": "Current open duration in milliseconds.",
+            "description": "Deprecated. Use OpenDuration instead.",
             "params": {}
           },
           "Phase": {
             "translated-name": "Phase",
-            "description": "Current animation phase: \"opening\", \"closing\", or \"idle\".",
+            "description": "\"opening\", \"closing\", or \"idle\" when nothing is playing.",
             "params": {}
           },
           "Progress": {
             "translated-name": "Progress",
-            "description": "0–1 progress of the current animation. 0 when idle or in delay.",
+            "description": "How far the current animation is, from 0 to 1. 0 when nothing is playing or during the delay.",
             "params": {}
           }
         }

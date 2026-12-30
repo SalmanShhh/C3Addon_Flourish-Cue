@@ -1,9 +1,9 @@
 export const config = {
-  listName: "On close started",
-  displayText: "On close started",
-  description:
-    "Triggered when the close animation begins (after any close delay elapses). Wire Audio: Play here for frame-accurate sound.",
   isTrigger: true,
+  listName: "On closing",
+  displayText: "On closing",
+  description:
+    "Triggered when the close animation starts, after its delay. A good place to play a sound.",
   params: [],
 };
 

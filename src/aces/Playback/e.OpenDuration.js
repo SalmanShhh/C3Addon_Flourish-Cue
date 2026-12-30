@@ -1,6 +1,7 @@
 export const config = {
   returnType: "number",
-  description: "Current open duration in seconds.",
+  description:
+    "Length of the open animation in seconds, without its delay.",
   params: [],
 };
 

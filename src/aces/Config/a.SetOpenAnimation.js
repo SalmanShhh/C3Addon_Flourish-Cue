@@ -1,7 +1,9 @@
+// Deprecated in 1.1: hidden in the editor, kept so existing projects still work. Replaced by Set animation.
 export const config = {
-  listName: "Set open animation",
+  isDeprecated: true,
+  listName: "Set open animation (deprecated)",
   displayText: "Set open animation {0} easing {1} duration {2} {3}",
-  description: "Override the open animation type, easing, and duration at runtime.",
+  description: "Use Set animation instead.",
   params: [
     {
       id: "type",
