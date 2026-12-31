@@ -1,1265 +1,1407 @@
-# FlourishCue - Complete Guide
+# FlourishCue Guide
 
-**FlourishCue** is a Construct 3 behavior that gives any single object its own open and close animation. You add the behavior to a button, panel, icon, or label, pick how it should appear and disappear (type, easing, duration, and delay), and FlourishCue handles the rest. On its own it animates objects in and out with a single action. Paired with **UIDirector**, it goes further: when a screen opens or closes, every object on that layer that carries FlourishCue plays its own independent entrance or exit, and UIDirector waits for all of them to finish before the transition is considered complete. The result is per-object motion - staggered cards, popping buttons, sliding panels - without a single tween event in your event sheet.
+FlourishCue gives any object an open and a close animation. Add the behavior to a popup, panel, button, card or label, pick how it should appear and disappear in the Properties bar, and use two actions: **Open** and **Close**. FlourishCue does the fading, scaling and sliding, hides the object when it is closed, and tells your events when it has finished. Together with **UIDirector** you do not even need those two actions: when a screen opens or closes, every object on it plays its own animation, and UIDirector waits for the slowest one.
 
----
+**See it working:** open one of the example projects. Each layout shows one thing and has its own short event sheet, so you can copy the part you need.
+
+| Example | Addons you need |
+|---|---|
+| `examples/FlourishCue Examples.c3p` | FlourishCue only |
+| `examples/FlourishCue with UI Addons Examples.c3p` | FlourishCue, UIDirector, ButtonKit, UIForge and Virtual Cursor |
+
+**Updating from 1.0?** Several actions have plainer names now. See [Coming from an Earlier Version](#22-coming-from-an-earlier-version).
 
 ## Table of Contents
 
-1. [Core Concepts](#1-core-concepts)
-2. [Project Setup](#2-project-setup)
-3. [Behavior Properties](#3-behavior-properties)
-4. [Animation Types](#4-animation-types)
-5. [Easing Curves](#5-easing-curves)
-6. [Open and Close Playback](#6-open-and-close-playback)
-7. [Working With UIDirector](#7-working-with-uidirector)
-8. [Delays and Staggering](#8-delays-and-staggering)
-9. [Slide Distance and Mirror Close](#9-slide-distance-and-mirror-close)
-10. [The Resting State](#10-the-resting-state)
+1. [Scenarios Where This Addon Excels](#1-scenarios-where-this-addon-excels)
+2. [Core Concepts](#2-core-concepts)
+3. [Project Setup](#3-project-setup)
+4. [Behavior Properties](#4-behavior-properties)
+5. [Opening and Closing](#5-opening-and-closing)
+6. [Choosing an Animation](#6-choosing-an-animation)
+7. [Choosing an Easing](#7-choosing-an-easing)
+8. [Opening Objects One After Another](#8-opening-objects-one-after-another)
+9. [Slides and Drawers](#9-slides-and-drawers)
+10. [Moving or Resizing the Object](#10-moving-or-resizing-the-object)
 11. [Reacting to Animations](#11-reacting-to-animations)
-12. [Actions Reference](#12-actions-reference)
-13. [Conditions Reference](#13-conditions-reference)
-14. [Expressions Reference](#14-expressions-reference)
-15. [Triggers Reference](#15-triggers-reference)
-16. [System Use Cases](#16-system-use-cases)
-17. [Game Use Cases](#17-game-use-cases)
-18. [Scripting (C3 Script / JavaScript)](#18-scripting-c3-script--javascript)
-19. [Save and Load](#19-save-and-load)
-20. [Tips and Common Mistakes](#20-tips-and-common-mistakes)
+12. [Working with UIDirector, ButtonKit, UIForge and Virtual Cursor](#12-working-with-uidirector-buttonkit-uiforge-and-virtual-cursor)
+13. [Actions Reference](#13-actions-reference)
+14. [Conditions Reference](#14-conditions-reference)
+15. [Expressions Reference](#15-expressions-reference)
+16. [Triggers Reference](#16-triggers-reference)
+17. [System Use Cases](#17-system-use-cases)
+18. [Game Use Cases](#18-game-use-cases)
+19. [Scripting](#19-scripting)
+20. [Saving and Loading](#20-saving-and-loading)
+21. [Tips and Common Mistakes](#21-tips-and-common-mistakes)
+22. [Coming from an Earlier Version](#22-coming-from-an-earlier-version)
 
 ---
 
-## 1. Core Concepts
+## 1. Scenarios Where This Addon Excels
+
+- **Popups and dialogs.** A window pops in when it is needed and shrinks away when the player closes it.
+- **Menus that build up.** Buttons, cards or list rows appear one after another with a single action.
+- **Messages that hide themselves.** "Game saved" slides in, waits a second, slides out and is destroyed.
+- **Drawers.** An inventory slides in from the edge and goes back the way it came, with its handle still on screen.
+- **Whole screens with UIDirector.** The title slides down, the buttons pop in and the artwork fades, each with its own timing, without any Open or Close events.
+- **Sounds that match the movement.** Every card in a hand plays its sound at the moment it starts to move.
+
+---
+
+## 2. Core Concepts
 
 ### The problem this addon solves
 
-Animating UI objects in and out by hand in Construct 3 means writing the same kind of events over and over. For each object you have to:
+To animate a popup by hand you need tweens for its size, position and opacity, a second set for closing, a variable that remembers whether it is open, events that hide it at the end, and extra care for the player who closes it while it is still opening. Then you need all of that again for the next object.
 
-- Remember its real resting position, size, and opacity.
-- Move or shrink it off to a hidden starting state before it appears.
-- Tween it back to its resting state on open, and back out on close, every tick, with the right easing.
-- Track how far through the animation it is so you can fire a sound or enable a button at the right moment.
-- Do the whole thing again in reverse for the close.
+With FlourishCue, a complete popup is this:
 
-Multiply that by every button, panel, and icon on a screen and the event sheet fills up with fragile tween logic. Add a staggered cascade (each card appearing a fraction of a second after the last) and it gets worse.
+```
+// Popup has Start Hidden turned on in the Properties bar
+Event: OpenButton -> On clicked
+  Action: Popup -> FlourishCue: Open
 
-FlourishCue replaces all of it. You add the behavior to an object, choose an **animation type**, **easing**, **duration**, and **delay**, and the object knows how to open and close itself. One action plays the animation. The behavior measures the object's resting state automatically, runs the tween every frame, and tells you exactly when each phase starts and finishes.
+Event: CloseButton -> On clicked
+  Action: Popup -> FlourishCue: Close
+```
 
 ### Key design decisions
 
-A few rules shape how FlourishCue behaves. Understanding them up front avoids surprises later.
-
-- **One behavior, one object.** FlourishCue is a behavior, not a plugin. You add it to each object you want to animate, and only one copy is allowed per object. Every object animates fully independently with its own settings.
-- **The resting state is captured at creation.** When the object is created, FlourishCue records its current position, size, and opacity as the **resting state** - the "fully open" target it animates toward. By default the object stays visible at that resting state, which is what you want for elements that should simply be on screen at load. For popups and dialogs that should begin closed, turn on the **Start Hidden** property and the object waits invisibly until you open it. If you move or resize the object later, you must tell FlourishCue with **Recapture resting state** (see §10).
-- **FlourishCue animates real properties, not a render transform.** Opening and closing change the object's actual `X`, `Y`, `Width`, `Height`, and `Opacity`. Scale animations literally resize the object. This is what lets the motion read back through expressions and cooperate with layout, but it means objects that dislike being resized to near-zero need a fade or slide instead of a scale.
-- **It is scene-graph aware.** When the object is a child in a Construct hierarchy, its position is captured and animated in the **parent's local space**. The motion is rebuilt from the parent's live transform every frame, so an object parented to a panel that uses the Anchor behavior animates correctly and consistently at any screen size or aspect ratio. See §10.
-- **It speaks UIDirector's language without being tied to it.** FlourishCue exposes a small method contract (`open`, `close`, `is animating`, `finish`) that UIDirector discovers by duck typing - no hardcoded addon IDs on either side. UIDirector drives those methods during page transitions, but FlourishCue is fully usable on its own through the **Play open** and **Play close** actions.
+- **You design the open look.** Place the object in the layout exactly as it should look when it is open. FlourishCue works out the closed look from the animation you pick.
+- **FlourishCue owns the movement.** While an animation plays, it sets the object's position, size and opacity. Do not tween the same object at the same time.
+- **A closed object is invisible, not destroyed.** It keeps its variables and can be opened again.
+- **It works alone.** The other UI addons are optional. If they are there, they find FlourishCue by themselves.
 
 ### Key concepts at a glance
 
-| Concept | What it means |
+| Term | Meaning |
 |---|---|
-| **Resting state** | The object's real position, size, and opacity, captured at creation. This is the "open" target. See §10. |
-| **Open / close** | Opening animates from the hidden start state to the resting state. Closing animates from the resting state to a hidden end state. |
-| **Phase** | The behavior is always `idle`, `opening`, or `closing`. Read it with the `Phase` expression. |
-| **Delay** | An optional wait before an animation visibly starts. Used to stagger objects so they cascade in. See §8. |
-| **Mirror close** | Make the close reverse the open animation instead of using the configured close. See §9. |
-| **UIDirector contract** | The `open`/`close` methods UIDirector calls on each FlourishCue object when a layer transitions. See §7. |
-
-### Scenarios where this addon excels
-
-- **Staggered menu entrances.** Give a column of buttons incrementing open delays and they cascade into view one after another, instead of all appearing at once.
-- **Popping confirmation dialogs.** A dialog box that pops in with a Back Out or Elastic Out overshoot feels far more alive than a hard cut, and it is a single property change.
-- **Per-object screen transitions with UIDirector.** When UIDirector opens a screen, the title slides down, the buttons pop in, and the artwork fades, each with its own timing, all coordinated automatically.
-- **Frame-accurate sound on motion.** The **On open started** and **On close started** triggers fire on the exact frame the visible motion begins (after any delay), so a whoosh or click lands perfectly in sync.
-- **Standalone toasts and notifications.** Without UIDirector at all, **Play open** and **Play close** drive a banner that slides in, waits, and slides out, with the close kicked off from **On open complete**.
-- **Responsive layouts that still animate correctly.** Reposition an object for a new screen size, call **Recapture resting state**, and its open and close animations target the new layout instead of the old one.
+| **Open** | The object is shown the way you placed it in the layout. |
+| **Closed** | The object has been animated away and is invisible. |
+| **Open position** | The position, size and opacity the object has when it is open. Taken from the layout when the object is created. |
+| **Easing** | How an animation speeds up and slows down. |
+| **Delay** | How long the object waits before its animation starts. |
 
 ---
 
-## 2. Project Setup
+## 3. Project Setup
 
-### Step 1 - Install the addon
+### Step 1: Install the addon
 
-Install `salmanshh_flourishcue.c3addon` through the Construct 3 addon manager (Menu -> View -> Addon Manager -> Install new addon), then restart the editor.
+In Construct 3, open **Menu > View > Addon manager**, choose **Install new addon** and pick the `.c3addon` file. Restart Construct when it asks.
 
-### Step 2 - Add the behavior to an object
+### Step 2: Add the behavior
 
-Select the UI object you want to animate (a Sprite, 9-Patch, Text, Button, or any world object). In the Properties bar, click **Behaviors**, then **Add new behavior**, and choose **FlourishCue**. Repeat for every object you want to animate. Each object gets its own independent settings.
+Select the object, click **Behaviors** in the Properties bar, and add **FlourishCue**. Each object can have it once.
 
-### Step 3 - Choose the animation in the Properties bar
+### Step 3: Set it up
 
-With the object selected, set its **Open Animation**, **Open Easing**, **Open Duration**, **Close Animation**, **Close Easing**, and **Close Duration** in the Properties bar. These are per-object: a title can slide down while a button pops. See §3 for every property.
+Place the object where it should be when it is open. Then choose an **Open Animation** and a **Close Animation** in the Properties bar.
 
-If the object is a popup or dialog that should be invisible until you open it, also tick **Start Hidden**. Leave it off for anything that should simply be on screen when the layout loads.
+- For something you open later, such as a popup, turn on **Start Hidden**.
+- For something that is on screen from the start, leave it off.
 
-> When the object is created, FlourishCue records where you placed it in the editor as its resting (open) state. By default the object stays visible at that resting state, so always-present UI works with no extra events. With **Start Hidden** on, it begins closed and waits for **Play open** (or for UIDirector to open its layer).
-
-### Step 4a - Drive it yourself (standalone)
-
-If you are not using UIDirector, play the animations directly from the event sheet:
+### Step 4: Open and close it
 
 ```
-Event: On start of layout
-  Action: Panel -> FlourishCue: Play open
-  // Panel animates from hidden to its resting state using its Open settings
-
-Event: Button "Close" -> On clicked
-  Action: Panel -> FlourishCue: Play close
-  // Panel animates back out using its Close settings
+Event: Keyboard -> On I pressed
+  Action: Inventory -> FlourishCue: Toggle open
+  // Opens the inventory if it is closed, closes it if it is open
 ```
 
-### Step 4b - Let UIDirector drive it (recommended for screens)
-
-If the object lives on a UIDirector-managed layer, you do **not** call Play open or Play close yourself. UIDirector finds every FlourishCue object on the layer and plays them automatically when the screen opens or closes:
-
-```
-Event: On start of layout
-  Action: UIDirector -> Set up layer "Main Menu" as Screen
-  Action: UIDirector -> Go to screen "Main Menu" (Open on top)
-  // Every FlourishCue object on the "Main Menu" layer plays its open animation now
-```
-
-That is the entire setup. The next sections explain each piece in depth.
+If the object is on a UIDirector layer, skip this step. UIDirector opens and closes it for you, see [section 12](#12-working-with-uidirector-buttonkit-uiforge-and-virtual-cursor).
 
 ---
 
-## 3. Behavior Properties
+## 4. Behavior Properties
 
-Set these in the Properties bar when the object carrying FlourishCue is selected. Durations and delays here are in **milliseconds**.
+The properties use **milliseconds** (1000 = 1 second). The actions use **seconds**.
 
 | Property | Type | Default | Description |
 |---|---|---|---|
-| **Start Hidden** | Boolean | `false` (off) | When off, the object starts visible at its resting state, ready for an entrance only if you play it open. When on, it starts in its closed pre-open pose, hidden and waiting for **Play open** (or UIDirector). Turn on for popups and dialogs. See §4. |
-| **Open Animation** | Combo | `Scale Up` | The animation type played when the object opens. See §4 for what each type does. |
-| **Open Easing** | Combo | `Back Out` | The easing curve applied to the open animation. See §5. |
-| **Open Duration (ms)** | Integer | `300` | How long the open animation runs, in milliseconds. Minimum 0. |
-| **Open Delay (ms)** | Integer | `0` | How long to wait before the open animation visibly starts. Increment this per object to stagger a page. See §8. |
-| **Close Animation** | Combo | `Scale Down` | The animation type played when the object closes. See §4. |
-| **Close Easing** | Combo | `Ease In` | The easing curve applied to the close animation. See §5. |
-| **Close Duration (ms)** | Integer | `200` | How long the close animation runs, in milliseconds. Minimum 0. |
-| **Close Delay (ms)** | Integer | `0` | How long to wait before the close animation visibly starts. |
+| **Start Hidden** | Check | Off | Start closed, for things you open later such as a popup. |
+| **Open Animation** | Combo | Scale from small | How the object appears. See [section 6](#6-choosing-an-animation). |
+| **Open Easing** | Combo | Back Out | How the open animation speeds up and slows down. See [section 7](#7-choosing-an-easing). |
+| **Open Duration (ms)** | Integer | 300 | Length of the open animation. |
+| **Open Delay (ms)** | Integer | 0 | Wait before the open animation starts. |
+| **Close Animation** | Combo | Scale to small | How the object disappears. Has one extra choice, **Reverse of opening**. |
+| **Close Easing** | Combo | Ease In | How the close animation speeds up and slows down. |
+| **Close Duration (ms)** | Integer | 200 | Length of the close animation. |
+| **Close Delay (ms)** | Integer | 0 | Wait before the close animation starts. |
+| **Slide Distance (px)** | Integer | 0 | How far the slide animations move the object. 0 = automatic: its size plus 100 pixels. |
+| **Hide When Closed** | Check | On | Make the object invisible once it is closed. Turn off for a drawer that should stay partly on screen. |
 
-There are two further settings that have **no Properties bar field** and are configured only at runtime through actions, because they are most useful when changed live:
+---
 
-| Runtime setting | Default | Set with | Description |
+## 5. Opening and Closing
+
+### Open, Close and Toggle open
+
+**Open** shows the object with its open animation. **Close** hides it with its close animation. **Toggle open** does whichever is needed, so one button or key can do both.
+
+```
+Event: MapButton -> On clicked
+  Action: Map -> FlourishCue: Toggle open
+```
+
+You can use these actions at any moment:
+
+| If the object is... | Open | Close |
+|---|---|---|
+| closed | opens | does nothing |
+| opening | carries on | turns back from where it is |
+| open | plays the open animation again | closes |
+| closing | turns back from where it is | carries on |
+
+To avoid replaying the animation of an object that is already open, add an inverted **Is open** condition.
+
+### Set open or closed
+
+**Set open or closed** shows or hides the object at once, without an animation and without triggers. Use it to put things in place at the start of a layout.
+
+```
+Event: System -> On start of layout
+  Action: Hud -> FlourishCue: Set open (no animation)
+```
+
+### Skip animation
+
+**Skip animation** jumps to the end of the animation that is playing, including its delay. **On opened** or **On closed** still triggers, so nothing that waits for it gets stuck.
+
+```
+Event: Keyboard -> On any key pressed
+  Action: Logo -> FlourishCue: Skip animation
+```
+
+### While the game is paused
+
+At time scale 0 everything in Construct stops, and that includes animations you start with **Open** or **Close**. Give the objects of the menu their own time scale to keep them moving:
+
+```
+Event: System -> On start of layout
+  Action: System -> Set object time scale of PausePanel to 1
+
+Event: PauseButton -> On clicked
+  Action: System -> Set time scale to 0
+  Action: PausePanel -> FlourishCue: Open
+```
+
+You do not need this with UIDirector. Animations that UIDirector starts run on real time.
+
+---
+
+## 6. Choosing an Animation
+
+The layout **Animations** in the example project shows them side by side.
+
+| Animation | Opening | Closing | Good for |
 |---|---|---|---|
-| **Slide distance** | `0` (auto) | `Set slide distance` | How far slide animations travel, in pixels. `0` means auto (object size plus a 100 px buffer). See §9. |
-| **Mirror close** | `false` | `Set mirror close` | When on, closing reverses the open animation instead of using the close settings. See §9. |
+| **Fade** | Fades in | Fades out | Text, dark backgrounds, quiet elements |
+| **Scale from small** / **Scale to small** | Grows from nothing and fades in | Shrinks to nothing and fades out | Buttons, cards, panels |
+| **Scale from large** / **Scale to large** | Shrinks from double size | Grows to double size, then disappears | Stamps, titles, impact |
+| **Slide left** | Enters moving left | Leaves moving left | Pages, side panels |
+| **Slide right** | Enters moving right | Leaves moving right | Pages, side panels |
+| **Slide up** | Enters moving up | Leaves moving up | Messages, bottom bars |
+| **Slide down** | Enters moving down | Leaves moving down | Banners, top bars |
+| **Pop** | Grows a little too big, then settles | Same as Scale to small | Rewards, dialogs |
+| **None (instant)** | Appears at once | Disappears at once | Objects that only need a delay or the triggers |
+| **Reverse of opening** | (closing only) | Plays the open animation backwards | Drawers, anything that should go back the way it came |
 
-> **Two unit systems, one gotcha.** The Properties bar takes durations and delays in **milliseconds**. The runtime actions **Set open animation**, **Set close animation**, and **Set delays** take them in **seconds**. So `300` in the property field and `0.3` in the action mean the same thing. See §12.
+Things to know:
+
+- A slide is named after the **direction of movement**. **Slide right** enters from the left. When closing it keeps going right. To send it back to the left, use **Reverse of opening**.
+- Slides and **Scale from large** do not fade.
+- **Pop** always grows with its own overshoot. The easing only changes its fade. For an overshoot you can choose, use **Scale from small** with Back Out or Elastic Out.
+- Use **Fade** or a slide for Text objects. Scaling a Text object changes its box, not its letters.
+
+### Changing the animation in events
+
+**Set animation** changes how the object opens, closes or both, together with the easing and the length. It is used from the next time the object opens or closes.
+
+```
+Event: System -> On start of layout
+  Action: Chest -> FlourishCue: Set opening animation to Pop (Back Out, 0.4 seconds)
+  Action: Chest -> FlourishCue: Set closing animation to Fade (Linear, 0.15 seconds)
+```
+
+Changes made with actions belong to that instance. When a layout starts again, its objects start with their properties again.
 
 ---
 
-## 4. Animation Types
+## 7. Choosing an Easing
 
-Both the open and the close animation are chosen from the same nine types. The behavior figures out a hidden "start" state for opening and a hidden "end" state for closing, then tweens between that and the resting state.
+An **easing** decides how an animation speeds up and slows down. The layout **Easings** in the example project shows them side by side.
 
-| Type | On open | On close |
+| Easing | Feels like |
+|---|---|
+| **Linear** | The same speed all the way. Best for fades. |
+| **Ease In** | Starts slowly, ends fast. The usual choice for closing. |
+| **Ease Out** | Starts fast, ends slowly. A safe choice for opening. |
+| **Ease In/Out** | Slow at both ends. |
+| **Quadratic Out**, **Quartic Out**, **Exponential Out**, **Circular Out** | Like Ease Out, from gentle (Quadratic) to very sharp (Exponential). |
+| **Back Out** | Goes a little too far, then settles. |
+| **Elastic Out** | Swings around the end like a spring. Give it 0.6 seconds or more. |
+| **Bounce Out** | Bounces at the end like a ball. Give it 0.5 seconds or more. |
+
+```
+Event: System -> On start of layout
+  Action: Trophy -> FlourishCue: Set opening animation to Scale from small (Elastic Out, 0.9 seconds)
+```
+
+A good starting point for menus is 0.2 to 0.35 seconds for opening and a little less for closing.
+
+---
+
+## 8. Opening Objects One After Another
+
+Give each object a slightly longer **delay** and open them all at once. One action does this for a whole group, because `Self.IID` is 0 for the first instance, 1 for the second, and so on.
+
+```
+Event: System -> On start of layout
+  Action: Card -> FlourishCue: Set opening delay to Self.IID * 0.08 seconds
+  Action: Card -> FlourishCue: Open
+  // The cards open 0.08 seconds apart
+```
+
+For different objects, set **Open Delay (ms)** in the Properties bar instead: 0 for the panel, 150 for the title, 300 for the button.
+
+During the delay:
+
+- the object stays invisible (if **Hide When Closed** is on)
+- **On opening** has not triggered yet. It triggers when the object starts to move
+- **Is animating** is already true, and `Progress` is 0
+
+For closing, use a short delay or none. Players want a menu to go away quickly.
+
+```
+Event: CloseButton -> On clicked
+  Action: Card -> FlourishCue: Set closing delay to Self.IID * 0.03 seconds
+  Action: Card -> FlourishCue: Close
+```
+
+---
+
+## 9. Slides and Drawers
+
+**Slide Distance** is how far a slide moves the object. At 0 it is automatic: the width or height of the object plus 100 pixels. That is enough for an object near the edge of the screen. For an object in the middle, enter a longer distance if it should come from outside the screen.
+
+```
+Event: System -> On start of layout
+  Action: Banner -> FlourishCue: Set slide distance to 400 pixels
+```
+
+### A drawer with a handle
+
+A drawer that stays partly on screen needs four properties and one event. This one is 260 pixels wide and stands at the left edge:
+
+| Property | Value | Why |
 |---|---|---|
-| **Fade** | Opacity goes from 0 to full. Position and size do not move. | Opacity goes from full to 0. |
-| **Scale Up** | Starts at near-zero size and transparent, grows to full size and opacity. | Shrinks to near-zero size and fades out. |
-| **Scale Down** | Starts at double size (fully opaque), shrinks to its real size. | Grows to double size. **Opacity is not changed.** |
-| **Slide Left** | Starts off to the right, slides left into place. | Continues left, off its position. |
-| **Slide Right** | Starts off to the left, slides right into place. | Continues right, off its position. |
-| **Slide Up** | Starts below, slides up into place. | Continues up, off its position. |
-| **Slide Down** | Starts above, slides down into place. | Continues down, off its position. |
-| **Pop** | Like Scale Up, but the scale gets an extra overshoot bounce regardless of the easing you choose. | Shrinks to near-zero and fades out. |
-| **None** | Appears instantly at its resting state. Triggers still fire. | Disappears instantly (opacity 0). |
-
-### How each type hides the object on close
-
-This is the most important thing to understand about close animations, especially when using FlourishCue standalone. Different types hide the object in different ways:
-
-- **Fade** and **None** hide by setting opacity to 0.
-- **Scale Up** and **Pop** hide by shrinking to nothing *and* fading out.
-- **Slide** types hide by moving the object off its position (by the slide distance, see §9). Opacity is left untouched, so the object is hidden by being out of frame, not by becoming transparent.
-- **Scale Down** does **not** hide the object on its own. It grows the object to double size and leaves it fully opaque.
-
-`Scale Down` as a close type is designed to be paired with something that hides the layer afterward - which is exactly what UIDirector does (it marks the whole layer invisible once the close finishes). If you use `Scale Down` as a close in standalone mode, the object will sit on screen at double size. For standalone closes that must visibly disappear, prefer `Fade`, `Scale Up`, `Pop`, a `Slide`, or `None`.
+| **Start Hidden** | On | It starts closed. |
+| **Open Animation** | Slide right | It comes in from the left. |
+| **Close Animation** | Reverse of opening | It goes back to the left. |
+| **Slide Distance (px)** | 220 | 40 pixels less than its width, so 40 pixels stay on screen. |
+| **Hide When Closed** | Off | Those 40 pixels stay visible. |
 
 ```
-Event: On start of layout
-  Action: Toast -> FlourishCue: Set close animation "Scale Up", "Ease In", 0.2
-  // Standalone toast that actually disappears on close, instead of the default Scale Down
+Event: Touch -> On touched Drawer
+  Action: Drawer -> FlourishCue: Toggle open
 ```
-
-### Starting visible vs starting hidden
-
-By default (**Start Hidden** off) an object begins **visible** at its resting state. That is exactly right for elements that should be on screen when the layout loads, such as a HUD. If you also play it open on the same start of layout, **Play open** resets it to the start pose first and animates it in, so a load-time entrance still works.
-
-For a popup or dialog that must be invisible until you open it later, turn on **Start Hidden**. The object then begins in its open animation's start pose. What that looks like depends on the open type:
-
-- **Fade**: fully transparent.
-- **Scale Up** / **Pop**: shrunk to nothing and transparent.
-- **Slide** types: parked off its resting position.
-- **Scale Down**: at double size and fully opaque (visible, just large).
-- **None**: at the resting state (fully visible).
-
-Because **Scale Down** and **None** do not actually hide the object in their start pose, an object using one of those open types will still be seen even with **Start Hidden** on. If you need it truly invisible until opened, pick a `Fade`, `Scale Up`, `Pop`, or `Slide` open type, or call **Snap close** at the start of the layout.
 
 ---
 
-## 5. Easing Curves
+## 10. Moving or Resizing the Object
 
-Easing controls the acceleration of the animation over its duration. The same eleven curves are available for both open and close.
-
-| Easing | Feel | Good for |
-|---|---|---|
-| **Linear** | Constant speed, no acceleration. | Mechanical motion, progress bars. |
-| **Ease In** | Starts slow, speeds up. | Exits that accelerate away. |
-| **Ease Out** | Starts fast, slows to a stop. | General entrances; the safe default. |
-| **Ease In/Out** | Slow at both ends, fast in the middle. | Smooth, balanced motion. |
-| **Quadratic Out** | Gentle deceleration. | Subtle, soft entrances. |
-| **Quartic Out** | Stronger deceleration than Quadratic. | Snappier soft stops. |
-| **Exponential Out** | Very fast start, long gentle settle. | Motion that arrives quickly then eases. |
-| **Circular Out** | Rounded deceleration. | Smooth, slightly weighty stops. |
-| **Back Out** | Overshoots past the target, then settles back. | Playful entrances; the default open easing. |
-| **Elastic Out** | Springs past and wobbles into place. | Bouncy, attention-grabbing pops. |
-| **Bounce Out** | Bounces against the target like a dropped ball. | Cartoonish, energetic landings. |
+FlourishCue remembers the **open position** when the object is created. If your events move or resize the object later, use **Update open position** right after. Otherwise the next animation takes the object back to where it was.
 
 ```
-Event: On start of layout
-  Action: Coin -> FlourishCue: Set open animation "Pop", "Elastic Out", 0.5
-  // Coin springs into view with a wobble
+Event: Touch -> On any touch start
+  Action: Tooltip -> FlourishCue: Set closed (no animation)
+  Action: Tooltip -> Set position to (Touch.X, Touch.Y)
+  Action: Tooltip -> FlourishCue: Update open position
+  Action: Tooltip -> FlourishCue: Open
 ```
 
-> **Pop is special.** The `Pop` type always applies its own strong overshoot to the *scale*, no matter which easing you select. The easing you choose still controls the opacity fade. If you want a controllable overshoot instead, use `Scale Up` with `Back Out` or `Elastic Out`.
-
----
-
-## 6. Open and Close Playback
-
-FlourishCue is always in one of three **phases**: `idle` (nothing happening), `opening`, or `closing`. The playback actions move it between these phases.
-
-### Play open and Play close
-
-**Play open** runs the open animation from the hidden start state to the resting state. **Play close** runs the close animation from the resting state to the hidden end state. These are the actions you use in standalone mode.
-
-```
-Event: Button "Open Panel" -> On clicked
-  Action: Panel -> FlourishCue: Play open
-
-Event: Button "Dismiss" -> On clicked
-  Action: Panel -> FlourishCue: Play close
-```
-
-If a delay is configured, the visible motion waits for it before starting (see §8). When using UIDirector, you normally let it call open and close for you (see §7), so you would only use these actions for objects you control directly.
-
-### Snap open and Snap close
-
-**Snap open** places the object at its resting state instantly, with no animation, and marks it open. **Snap close** places it in its hidden end state instantly. Use these to set up a known starting state without motion, for example when restoring a screen or initializing a layout.
-
-```
-Event: On start of layout
-  Action: HUD Bar -> FlourishCue: Snap open
-  // HUD is present immediately, no entrance animation this time
-```
-
-### Finish animation
-
-**Finish animation** jumps whatever is currently playing straight to its end state and fires the matching complete trigger immediately. If the animation was still waiting in its delay, the corresponding "started" trigger is fired first so your event logic stays consistent. Use it to cut a transition short, for example when the player skips quickly.
-
-```
-Event: Key "Space" -> On pressed
-  Condition: Dialog -> FlourishCue: Is animating
-    Action: Dialog -> FlourishCue: Finish animation
-    // Player skips the intro flourish; it snaps to done and On open complete fires
-```
-
-### What happens with None
-
-If the open type is `None`, **Play open** snaps to the resting state and fires **On open started**, **On open complete**, and **On any complete** all in the same frame. Likewise a `None` close fires its started and complete triggers together. This keeps your trigger-driven logic working whether or not an object is actually animated.
-
-### Standalone use without UIDirector
-
-FlourishCue is fully self-contained. UIDirector is one possible caller, not a dependency. With no UIDirector in the project at all, you drive each object yourself, and there is no behavioural difference: whether the open is started by UIDirector or by the **Play open** action, the identical animation runs and the identical triggers fire. Only the caller differs.
-
-The whole standalone recipe is:
-
-1. **Decide the starting state.** For anything that should be on screen at load, leave **Start Hidden** off. For a popup, dialog, toast, drawer, or anything you reveal later, turn **Start Hidden** on (or call **Snap close** on start of layout) so it waits invisibly.
-2. **Open and close it with actions.** Use **Play open** to bring it in and **Play close** to send it out.
-3. **React with the same triggers.** **On open started**, **On open complete**, **On close started**, and **On close complete** fire exactly as they do under UIDirector, so audio and follow-up logic wire identically.
-
-```
-Event: On start of layout
-  // Toast has Start Hidden = true in the Properties bar, so it waits off screen
-
-Event: On save complete
-  Action: SaveToast -> FlourishCue: Play open
-
-Trigger: SaveToast -> FlourishCue: On open complete
-  Action: System -> Wait 1.5 seconds
-  Action: SaveToast -> FlourishCue: Play close
-  // A self-dismissing toast, no UIDirector involved
-```
-
-This makes FlourishCue ideal for in-game popups, tutorial callouts, floating tooltips, reward banners, confirmation toasts, and context menus - anything that appears and dismisses without being a full UIDirector page. Objects can still stagger via their open delays even when a single **Play open** kicks off a whole family of them (see §8).
-
-> **The one rule for standalone popups:** if an object is opened *later* (on a click, a save, an enemy hit) rather than on the same start of layout, it must begin hidden. Turn on **Start Hidden**, or **Snap close** it at the start of the layout. Otherwise it sits visible at its resting state until the moment you finally play it open.
-
----
-
-## 7. Working With UIDirector
-
-FlourishCue's headline feature is per-object motion during **UIDirector** page transitions. This section explains exactly how the two cooperate.
-
-### How the integration works
-
-UIDirector manages whole layers (screens, popups, tooltips). FlourishCue manages individual objects. When UIDirector opens or closes a layer, it scans every instance on that layer, and for each one it checks whether any of its behaviors expose an open/close method contract. FlourishCue does, so UIDirector discovers it automatically. There are **no addon IDs to wire up** and nothing to configure on either side - putting a FlourishCue object on a UIDirector layer is all it takes.
-
-The sequence on **open** is:
-
-1. UIDirector makes the layer visible.
-2. It collects every FlourishCue object on the layer.
-3. It tells each one to play its open animation, and waits for all of them (plus its own layer-level animation) to report complete.
-4. Only once every object has finished does UIDirector consider the screen open and fire its own **On opened** trigger.
-
-The sequence on **close** mirrors this: every FlourishCue object plays its close animation, UIDirector waits for all of them to finish, then hides the layer.
-
-```
-Event: On start of layout
-  Action: UIDirector -> Set up layer "Main Menu" as Screen
-  Action: UIDirector -> Go to screen "Main Menu" (Open on top)
-  // Title, buttons, and artwork on "Main Menu" each play their own open animation.
-  // UIDirector's "On opened" fires only after the slowest one finishes.
-```
-
-### Why you do not call Play open yourself
-
-When UIDirector owns the layer, it is the one calling open and close on each object. If you also call **Play open** manually, you fight UIDirector's coordination and its completion barrier may not line up with what is on screen. On UIDirector-managed layers, configure each object's animation (in the Properties bar or with the Set actions) and let UIDirector trigger playback.
-
-> **Start Hidden is optional under UIDirector.** UIDirector keeps a layer hidden until it is shown, and **Play open** snaps each object to its start pose before animating, so objects open cleanly whether or not **Start Hidden** is set. Leaving it off is fine. Turning it on for dialog content is harmless and guarantees the object is never momentarily visible if the layer is briefly shown for another reason.
-
-### FlourishCue owns its object outright
-
-UIDirector animates the objects on a layer itself for slide and scale transitions, but it **excludes every object that carries FlourishCue** from that pass. Two systems writing one object's position is a fight nobody wins, so the rule is simple: if an object has FlourishCue, FlourishCue moves it, and UIDirector moves everything else. You never have to think about which one is in charge.
-
-This also means FlourishCue works correctly on objects parented to a moving or anchored parent. Positions are stored parent-relative, so an object animates against wherever its parent currently is.
-
-If UIDirector had to suspend another behavior for the transition (an **Anchor**, or a cursor behavior that owns its own position), it keeps that behavior suspended until every FlourishCue animation has finished too. An anchored panel that also pops in never has Anchor switched back on halfway through its own animation.
-
-### Combining layer animation with object animation
-
-UIDirector can run its own animation on the whole layer (a fade or slide of the entire screen) at the same time as each object's FlourishCue animation. Two common recipes:
-
-- **Layer does nothing, objects do everything.** Pick *None (instant)* as the animation in UIDirector's **Set up layer** action. Each object's FlourishCue animation provides all the motion. This gives the cleanest staggered, per-object look.
-- **Layer fades, objects move.** Pick *Fade* in **Set up layer** (or a shorter one with **Set animation**) and give objects slides or pops. The screen fades in as a whole while individual elements also animate.
-
-### Skipping transitions reaches objects too
-
-UIDirector's **Skip animation** action propagates down to FlourishCue. Naming one layer finishes that layer; leaving the layer name blank finishes everything. Any FlourishCue object that is mid-animation is snapped to its end state and its complete trigger fires, so a fast layout change leaves everything in a clean, finished state.
-
-```
-Event: On "Return to Menu" -> On clicked
-  Action: UIDirector -> Skip animation of ""      // blank name = every running animation
-  Action: System -> Go to layout "Menu"
-  // Every in-flight FlourishCue object finishes instantly before the layout changes
-```
-
-### Staggering objects on a UIDirector screen
-
-Because each object keeps its own open delay, you create a cascade simply by giving objects increasing delays. UIDirector opens them all at once, but each one waits out its own delay before moving. See §8 for the pattern.
-
----
-
-## 8. Delays and Staggering
-
-A **delay** is a wait inserted before the visible motion of an animation begins. The object is already in its hidden start state during the delay; nothing moves until the delay elapses. Open and close have independent delays.
-
-### Why delays matter
-
-The single most effective UI flourish is a **stagger**: objects entering one shortly after another rather than all together. With FlourishCue you achieve it by giving each object a slightly larger open delay than the one before. When the screen opens (whether by UIDirector or by your own Play open), every object is told to open at the same moment, but each holds for its own delay first.
-
-```
-Event: On start of layout
-  Action: MenuItem1 -> FlourishCue: Set delays 0.00, 0
-  Action: MenuItem2 -> FlourishCue: Set delays 0.08, 0
-  Action: MenuItem3 -> FlourishCue: Set delays 0.16, 0
-  Action: MenuItem4 -> FlourishCue: Set delays 0.24, 0
-  // The four items cascade in 80 ms apart
-```
-
-If your menu items are instances of one object type, set the delay from their position in the list instead of writing four actions:
-
-```
-Event: On start of layout
-  Action: MenuItem (for each) -> FlourishCue: Set delays (self.IID * 0.08), 0
-  // Each instance waits a little longer than the previous one, using its instance index
-```
-
-### Triggers respect the delay
-
-The **On open started** and **On close started** triggers fire on the frame the visible motion actually begins, which is *after* the delay. This is exactly what you want for sound: wire your audio to the started trigger and it lands in sync with the motion, not early during the wait.
-
-```
-Trigger: Card -> FlourishCue: On open started
-  Action: Audio -> Play "card_deal" not looping
-  // Plays the instant each card begins moving, perfectly staggered with the cascade
-```
-
-### The Progress expression during a delay
-
-While an animation is waiting in its delay, the `Progress` expression returns `0`. It only begins climbing toward `1` once the visible motion starts. Keep that in mind if you drive a custom effect from progress.
-
----
-
-## 9. Slide Distance and Mirror Close
-
-These two runtime settings refine how slide and close animations behave. Neither has a Properties bar field; both are set with actions.
-
-### Slide distance
-
-Slide animations move the object from (or to) an off-position point. By default the distance is **auto**: the object's own width (for horizontal slides) or height (for vertical slides) plus a 100 px buffer. That guarantees the object starts and ends fully out of its resting footprint.
-
-Override it with **Set slide distance** when you want a shorter, subtler slide or a longer, more dramatic one. Set it back to `0` to return to auto.
-
-```
-Event: On start of layout
-  Action: Drawer -> FlourishCue: Set slide distance to 600
-  // Drawer slides a fixed 600 px regardless of its own size
-
-Event: On reset clicked
-  Action: Drawer -> FlourishCue: Set slide distance to 0
-  // Back to automatic distance
-```
-
-A short slide distance combined with a `Fade` open on a different object is a common way to get a soft "rise into place" effect.
-
-### Mirror close
-
-By default the close animation is whatever you set as the **Close Animation**, completely independent of the open. **Mirror close**, when enabled, ignores the close type and instead plays the close as a reverse of the **open** animation: the object retraces its entrance back to where it started hidden.
-
-Mirror close uses the open animation's *shape and direction*, but it still uses the **close duration and close easing**. So you can have an object slide in over 0.4 s and mirror back out over a snappier 0.2 s.
-
-```
-Event: On start of layout
-  Action: SidePanel -> FlourishCue: Set open animation "Slide Right", "Ease Out", 0.4
-  Action: SidePanel -> FlourishCue: Set close animation "Fade", "Ease In", 0.2
-  Action: SidePanel -> FlourishCue: Set mirror close: true
-  // Opens by sliding in from the left; closes by sliding back out to the left
-  // (the Fade close type is ignored while mirror close is on)
-```
-
-Mirror close is ideal for drawers, side panels, and anything that should visibly "go back the way it came." Turn it off to give the close its own distinct motion.
-
----
-
-## 10. The Resting State
-
-The **resting state** is the heart of how FlourishCue works: it is the object's real position, size, and opacity, and it is the target the open animation moves toward and the close animation moves away from.
-
-### When it is captured
-
-The resting state is recorded **once, when the object is created**, from wherever you placed and sized the object in the editor (or wherever it was created at runtime). By default the object then stays at that resting state (visible). If **Start Hidden** is on, FlourishCue instead moves it into its closed pre-open pose right away. Either way, the values you set in the Layout View are what the object animates to when it opens.
-
-### Recapturing after you move an object
-
-If you change the object's position, size, or opacity at runtime - for a responsive layout, a different screen size, or a dynamic position - the stored resting state is now stale, and the object would animate back to its *old* spot. Call **Recapture resting state** after repositioning to record the new values as the target.
-
-```
-Event: On window resized
-  Action: Panel -> Set position to (ViewportWidth("UI") / 2, 200)
-  Action: Panel -> FlourishCue: Recapture resting state
-  // Panel now opens and closes around its new on-screen position
-```
-
-> Recapture from wherever the object currently is. If you call it while the object is mid-animation or in its hidden state, it will capture that transient position as the resting state, which is almost never what you want. Recapture when the object is settled at the position you want it to rest at, then snap or play as needed.
-
-### Resting state and save games
-
-The captured resting state is part of what FlourishCue saves, so a loaded game restores the correct open and close targets even if the object had been repositioned before saving. See §19.
+- In the event sheet the action reads "Use the current position and size when open".
+- It works while the object is open and while it is closed. Only what you changed is taken over, so a closed object does not become a tiny or transparent open one.
+- Avoid it while an animation is playing.
+- An object made with **Create object** does not need it. Its open position is where you create it.
+- A **child in a hierarchy** remembers its place relative to its parent. If the parent moves, the child follows and nothing needs updating.
 
 ---
 
 ## 11. Reacting to Animations
 
-FlourishCue surfaces its state through triggers (for one-shot reactions), conditions (for ongoing checks), and expressions (for reading values). Together they let you keep the rest of your game in step with the motion.
+### Triggers
 
-### Triggers for one-shot reactions
-
-The five triggers fire at the key moments of the lifecycle. Use them for sound, enabling and disabling controls, and chaining one animation into the next.
-
-```
-// Frame-accurate sound when motion starts
-Trigger: Dialog -> FlourishCue: On open started
-  Action: Audio -> Play "dialog_in"
-
-// Enable the buttons only once the dialog has fully arrived
-Trigger: Dialog -> FlourishCue: On open complete
-  Action: YesButton -> Set enabled
-  Action: NoButton -> Set enabled
-
-// Clean up after the dialog has fully left
-Trigger: Dialog -> FlourishCue: On close complete
-  Action: System -> Destroy Dialog
-```
-
-### Conditions for ongoing checks
-
-Use **Is animating**, **Is open**, and **Is in phase** when you need to gate logic every tick rather than react once.
+| Trigger | When | Use it for |
+|---|---|---|
+| **On opening** | The open animation starts, after its delay | Sounds |
+| **On opened** | The open animation has finished | The next step, a timer |
+| **On closing** | The close animation starts, after its delay | Sounds |
+| **On closed** | The close animation has finished and the object is hidden | Destroying the object, going to another layout |
 
 ```
-// Block clicks while anything is still moving
-Event: Button -> On clicked
-  Condition: Button -> FlourishCue: Is animating [inverted]
-    Action: ... handle the click ...
-    // Ignored while the button is still animating in
+Event: Card -> FlourishCue: On opening
+  Action: Audio -> Play "card" not looping
+  // One sound per card, exactly when it starts to move
 ```
 
-### Expressions for syncing custom effects
+### Conditions
 
-`Progress` returns a value from `0` to `1` across the current animation. Drive any custom property from it to keep effects perfectly in time with the motion.
-
-```
-Event: Every tick
-  Condition: Glow -> FlourishCue: Is animating
-    Action: Glow -> Set opacity to (Glow.FlourishCue.Progress * 100)
-    // A glow fades up in lockstep with the object's entrance
-```
-
-`Phase` tells you whether the current animation is `opening`, `closing`, or `idle`, useful inside the shared **On any complete** trigger to tell which phase just ended:
+**Is open** is true while the object is open or opening. Invert it for closed or closing. **Is animating** checks for opening, closing, either of them, or neither.
 
 ```
-Trigger: Menu -> FlourishCue: On any complete
-  Condition: Menu.FlourishCue.Phase = "idle"
-    // Every completion lands in idle; read what you stored before play if you need direction
+Event: BuyButton -> On clicked
+  Condition: Shop -> FlourishCue: Is open
+  Condition: Shop -> FlourishCue: Is not animating
+    Action: System -> Subtract 100 from Coins
 ```
 
-The duration expressions (`OpenDuration`, `OpenDurationMs`, `CloseDuration`, `CloseDurationMs`) let you read back the current timings, handy for scheduling follow-up logic exactly as long as the animation takes.
+### Animating something else along
+
+`Progress` goes from 0 to 1 during an animation. It is 0 when nothing is playing.
+
+```
+Event: Panel -> FlourishCue: Is opening
+  Action: Glow -> Set opacity to Panel.FlourishCue.Progress * 100
+```
 
 ---
 
-## 12. Actions Reference
+## 12. Working with UIDirector, ButtonKit, UIForge and Virtual Cursor
 
-### Playback
+There is nothing to connect. Put the behaviors on your objects and the addons find each other.
 
-| Action | Description |
+| Addon | What happens |
 |---|---|
-| **Play open** | Play the open animation, moving the object from its hidden start state to its resting state. For standalone use without UIDirector. |
-| **Play close** | Play the close animation, moving the object from its resting state to its hidden end state. For standalone use without UIDirector. |
-| **Snap open** | Instantly place the object at its resting state with no animation, and mark it open. |
-| **Snap close** | Instantly place the object in its hidden end state with no animation. |
-| **Finish animation** | Jump the current animation straight to its end state and fire the matching complete trigger immediately. |
+| **UIDirector** | Opens and closes the FlourishCue objects of a screen or popup and waits for them. |
+| **ButtonKit** | Waits while FlourishCue animates a button, so hover and press effects do not fight with it. |
+| **UIForge** | Moves the focus to the buttons of the screen that opened. Works with FlourishCue on the buttons. |
+| **Virtual Cursor** | Can press the buttons once they have opened. |
 
-### Config
+### UIDirector: how it works
 
-| Action | Description |
-|---|---|
-| **Set open animation** `type, easing, duration` | Override the open type, easing, and duration at runtime. Duration is in **seconds**. |
-| **Set close animation** `type, easing, duration` | Override the close type, easing, and duration at runtime. Duration is in **seconds**. |
-| **Set delays** `openDelay, closeDelay` | Set the open and close delays, in **seconds**. Give objects incrementing open delays to stagger a page. |
-| **Set slide distance** `pixels` | Override how far slide animations travel, in pixels. Set to `0` for auto (object size plus a 100 px buffer). |
-| **Set mirror close** `enabled` | Turn mirror close on or off. When on, the close reverses the open animation instead of using the close settings. |
-| **Recapture resting state** | Re-record the object's current position, size, and opacity as the resting target. Call after repositioning an object at runtime. |
+UIDirector manages whole layers, FlourishCue manages single objects. When UIDirector opens a layer:
 
-> Remember the unit difference: the **Properties bar** uses milliseconds, but **Set open animation**, **Set close animation**, and **Set delays** use seconds.
+1. It makes the layer visible.
+2. It opens every FlourishCue object on the layer at the same moment.
+3. Each object waits for its own delay and plays its own animation.
+4. Only once every object has finished does UIDirector consider the screen open and fire its own **On opened** trigger.
+
+Closing works the same way. The layer is hidden after the slowest object has closed.
+
+```
+Event: System -> On start of layout
+  Action: UIDirector -> Set up layer "Main Menu" as Screen
+  Action: UIDirector -> Go to screen "Main Menu" (Open on top)
+  // Every FlourishCue object on "Main Menu" plays its open animation.
+  // UIDirector's "On opened" fires only after the slowest one finishes.
+```
+
+**Do not use Open or Close yourself on objects UIDirector manages.** Choose their animations, and let UIDirector play them. **Start Hidden** makes no difference there, because the whole layer is hidden until it opens.
+
+### UIDirector: layer and object animations together
+
+- **Layer does nothing, objects do everything.** Pick *None (instant)* as the animation in UIDirector's **Set up layer** action. Each object's FlourishCue animation provides all the motion. This gives the cleanest result when objects open one after another.
+- **Layer fades, objects move.** Pick *Fade* in **Set up layer** (or a shorter one with **Set animation**) and give objects slides or pops. The screen fades in as a whole while individual elements also animate.
+
+When UIDirector slides or scales a layer, it moves the objects without FlourishCue. An object with FlourishCue is moved only by FlourishCue, so the two never fight.
+
+### UIDirector: skipping
+
+UIDirector's **Skip animation** action also skips the FlourishCue objects. Naming one layer finishes that layer; leaving the layer name blank finishes everything. **On opened** and **On closed** still trigger.
+
+```
+Event: SkipButton -> On clicked
+  Action: UIDirector -> Skip animation of ""      // blank name = every running animation
+```
+
+### UIDirector: a pause menu
+
+```
+Event: System -> On start of layout
+  Action: UIDirector -> Set up layer "Paused" as Popup
+  Action: UIDirector -> Set game time scale to 0 while "Paused" is open
+
+Event: PauseButton -> On clicked
+  Action: UIDirector -> Show popup "Paused" for 0 seconds
+  // 0 = until hidden. The game stops, the popup still animates.
+
+Event: ContinueButton -> On clicked
+  Action: UIDirector -> Hide popup "Paused"
+```
+
+Animations that UIDirector starts run on real time, so FlourishCue motion still plays while the game is paused. An animation you start yourself with **Open** or **Close** follows game time and waits until the game resumes, unless you give the object its own time scale.
+
+### ButtonKit: put it first
+
+On an object with both behaviors, add **ButtonKit before FlourishCue**. In ButtonKit 1.2 and earlier, changing to another layout can stop the game with an error if another behavior is listed above ButtonKit. If you already have them the other way round, remove FlourishCue and add it again, and note its properties first.
+
+### ButtonKit: a button that leaves when it is clicked
+
+ButtonKit plays its hover and press effects, FlourishCue shows and hides the button. Both can be used in the same event.
+
+```
+Event: CollectButton -> ButtonKit: On clicked
+  Action: System -> Add 100 to Coins
+  Action: CollectButton -> FlourishCue: Close
+```
+
+### UIForge without UIDirector
+
+Open the menu in UIForge and the buttons with FlourishCue in the same event.
+
+```
+Event: System -> On start of layout
+  Action: MenuButton -> FlourishCue: Set opening delay to Self.IID * 0.07 seconds
+  Action: MenuButton -> FlourishCue: Open
+  Action: UIForge -> Open menu "Menu"
+```
+
+### Virtual Cursor
+
+There is nothing extra to do. The cursor presses ButtonKit buttons, and the same event works for the mouse, touch and the cursor.
+
+```
+Event: ToggleButton -> ButtonKit: On clicked
+  Action: Panel -> FlourishCue: Toggle open
+```
 
 ---
 
-## 13. Conditions Reference
+## 13. Actions Reference
+
+### Open and close
+
+| Action | Description |
+|---|---|
+| **Open** | Show the object with its open animation. An object that is already open plays the animation again. |
+| **Close** | Hide the object with its close animation. Does nothing if it is already closed. |
+| **Toggle open** | Close the object if it is open, open it if it is closed. |
+| **Set open or closed** | Show or hide the object at once, without an animation and without triggers. |
+| **Skip animation** | Jump to the end of the animation that is playing. **On opened** or **On closed** still triggers. |
+
+### Animation settings
+
+| Action | Description |
+|---|---|
+| **Set animation** | Change the animation, easing and length in seconds for opening, closing or both. Used from the next time it opens or closes. |
+| **Set delay** | Set how many seconds to wait before opening, closing or both. |
+| **Set slide distance** | Set how many pixels the slide animations move the object. 0 = automatic. |
+| **Update open position** | Use the current position and size when open. Call it after your events move or resize the object. |
+
+---
+
+## 14. Conditions Reference
 
 | Condition | Description |
 |---|---|
-| **Is animating** | True while an open or close animation is currently running (the phase is not idle). |
-| **Is open** | True when the object is at, or animating toward, its resting (open) state. |
-| **Is in phase** `phase` | True when the current phase matches the chosen value: `Opening`, `Closing`, or `Idle`. |
-
-All three conditions are invertible.
+| **Is open** | True while the object is open or opening. Invert it for closed or closing. |
+| **Is animating** | Choose what to check for: opening, closing, opening or closing, or not animating. |
 
 ---
 
-## 14. Expressions Reference
+## 15. Expressions Reference
 
 | Expression | Returns | Description |
 |---|---|---|
-| `Phase` | string | The current phase: `"opening"`, `"closing"`, or `"idle"`. |
-| `Progress` | number | Progress of the current animation from `0` to `1`. Returns `0` while idle or waiting in a delay. |
-| `OpenDuration` | number | The current open duration, in seconds. |
-| `OpenDurationMs` | number | The current open duration, in milliseconds. |
-| `CloseDuration` | number | The current close duration, in seconds. |
-| `CloseDurationMs` | number | The current close duration, in milliseconds. |
+| `Phase` | String | `"opening"`, `"closing"`, or `"idle"` when nothing is playing. |
+| `Progress` | Number | How far the current animation is, from 0 to 1. 0 when nothing is playing or during the delay. |
+| `OpenDuration` | Number | Length of the open animation in seconds, without its delay. |
+| `CloseDuration` | Number | Length of the close animation in seconds, without its delay. |
+
+Write them with the name of the object and the behavior: `Panel.FlourishCue.Progress`.
 
 ---
 
-## 15. Triggers Reference
+## 16. Triggers Reference
 
 | Trigger | Description |
 |---|---|
-| **On open started** | Fires when the open animation begins, after any open delay has elapsed. Wire audio here for frame-accurate sound. |
-| **On open complete** | Fires when the open animation finishes and the object is at its resting state. |
-| **On close started** | Fires when the close animation begins, after any close delay has elapsed. Wire audio here for frame-accurate sound. |
-| **On close complete** | Fires when the close animation finishes and the object is in its hidden state. |
-| **On any complete** | Fires when either the open or the close animation finishes. Check the `Phase` expression or track direction yourself to tell which. |
+| **On opening** | The open animation starts, after its delay. |
+| **On opened** | The open animation has finished. |
+| **On closing** | The close animation starts, after its delay. |
+| **On closed** | The close animation has finished and the object is hidden. |
+
+Each trigger picks the instance it happened to, so its actions only affect that one.
 
 ---
 
-## 16. System Use Cases
+## 17. System Use Cases
 
-These examples isolate one part of FlourishCue at a time so you can learn each subsystem before combining them.
+Small examples that each show one part of the addon. For complete game situations, see [section 18](#18-game-use-cases).
 
-### Playback System
+### Opening and closing
 
-Drives the open and close animations directly.
+Shows and hides the object, with or without its animation.
 
-#### Use Case A - Open and close on button clicks
-
-**Scenario:** A settings panel that opens and closes on demand, no UIDirector involved.
+**Scenario:** The Escape key closes the settings if they are open, and opens the pause menu if they are not.
 
 ```
-Event: Button "Settings" -> On clicked
-  Action: SettingsPanel -> FlourishCue: Play open
-
-Event: Button "Close" -> On clicked
-  Action: SettingsPanel -> FlourishCue: Play close
+Event: Keyboard -> On Escape pressed
+  Condition: Settings -> FlourishCue: Is open
+    Action: Settings -> FlourishCue: Close
+  Condition: System -> Else
+    Action: PauseMenu -> FlourishCue: Open
 ```
 
-#### Use Case B - Skip a flourish on demand
-
-**Scenario:** Let the player tap to finish a slow intro animation instantly.
+**Scenario:** Only one of three tab panels is visible at a time.
 
 ```
-Event: Touch -> On any touch start
-  Condition: IntroLogo -> FlourishCue: Is animating
-    Action: IntroLogo -> FlourishCue: Finish animation
+Event: TabButton -> On clicked
+  Condition: TabPanel -> TabName ≠ TabButton.TabName
+    Action: TabPanel -> FlourishCue: Set closed (no animation)
+  Condition: TabPanel -> TabName = TabButton.TabName
+    Action: TabPanel -> FlourishCue: Open
 ```
 
-Tip: Finish animation also fires the complete trigger, so any logic chained to **On open complete** still runs.
-
-### Config System
-
-Changes animation settings at runtime.
-
-#### Use Case A - Swap the animation for a theme
-
-**Scenario:** A "reduced motion" accessibility option replaces flashy pops with simple fades.
+**Scenario:** A second click on a reward skips the rest of its entrance.
 
 ```
-Event: On "Reduced Motion" enabled
-  Action: Dialog -> FlourishCue: Set open animation "Fade", "Ease Out", 0.15
-  Action: Dialog -> FlourishCue: Set close animation "Fade", "Ease In", 0.1
+Event: Touch -> On touched Reward
+  Condition: Reward -> FlourishCue: Is opening
+    Action: Reward -> FlourishCue: Skip animation
 ```
 
-#### Use Case B - Stagger a list at runtime
+### Animation settings
 
-**Scenario:** Build a list of cards and stagger their entrance based on order.
+Changes how an object opens and closes while the game runs.
 
-```
-Event: For each Card (ordered by Card.Y ascending)
-  Action: Card -> FlourishCue: Set delays (loopindex * 0.06), 0
-
-Event: (after the loop) Cards ready
-  Action: Card -> FlourishCue: Play open
-```
-
-Tip: Delays are in seconds in the action. `loopindex * 0.06` spaces the cards 60 ms apart.
-
-### State and Reaction System
-
-Reads phase and progress, and reacts to lifecycle events.
-
-#### Use Case A - Gate a button until its screen has arrived
-
-**Scenario:** A Submit button should be clickable only after the panel it sits on has finished opening.
+**Scenario:** The same panel opens calmly in the menu and dramatically after a win.
 
 ```
-Trigger: CheckoutPanel -> FlourishCue: On open started
-  Action: SubmitButton -> Set disabled
+Event: Function -> On "ShowPanel"
+  Action: Panel -> FlourishCue: Set opening animation to Fade (Linear, 0.2 seconds)
+  Action: Panel -> FlourishCue: Open
 
-Trigger: CheckoutPanel -> FlourishCue: On open complete
-  Action: SubmitButton -> Set enabled
+Event: Function -> On "ShowWinPanel"
+  Action: Panel -> FlourishCue: Set opening animation to Pop (Back Out, 0.6 seconds)
+  Action: Panel -> FlourishCue: Open
 ```
 
-#### Use Case B - Drive a progress-linked effect
-
-**Scenario:** A drop shadow strengthens as a card slides in.
+**Scenario:** Pages slide left when going forward and right when going back.
 
 ```
-Event: Every tick
-  Condition: Card -> FlourishCue: Is animating
-  Condition: Card.FlourishCue.Phase = "opening"
-    Action: Shadow -> Set opacity to (Card.FlourishCue.Progress * 60)
+Event: NextButton -> On clicked
+  Action: Page -> FlourishCue: Set opening and closing animation to Slide left (Ease Out, 0.3 seconds)
+
+Event: PreviousButton -> On clicked
+  Action: Page -> FlourishCue: Set opening and closing animation to Slide right (Ease Out, 0.3 seconds)
 ```
 
-### UIDirector Integration System
+Tip: Change the animation first, then use **Close** on the old page and **Open** on the new one.
 
-Lets UIDirector drive per-object motion during page transitions.
+### Delays
 
-#### Use Case A - Per-object entrance on a managed screen
+Makes an object wait before it starts to move.
 
-**Scenario:** Opening the main menu animates each element independently.
-
-```
-Event: On start of layout
-  Action: UIDirector -> Set up layer "Main Menu" as Screen
-  Action: UIDirector -> Go to screen "Main Menu" (Open on top)
-  // Title, Play button, and Settings button each play their own FlourishCue open
-```
-
-#### Use Case B - Clean instant reset before a layout change
-
-**Scenario:** Tear everything down without leaving half-finished animations.
+**Scenario:** The rows of a list open from the bottom to the top.
 
 ```
-Event: On "Quit to Title" -> On clicked
+Event: System -> On start of layout
+  Action: Row -> FlourishCue: Set opening delay to (Row.Count - 1 - Self.IID) * 0.05 seconds
+  Action: Row -> FlourishCue: Open
+```
+
+**Scenario:** The tiles of a board open in a diagonal wave, five tiles to a row.
+
+```
+Event: System -> On start of layout
+  Action: Tile -> FlourishCue: Set opening delay to (Self.IID % 5 + floor(Self.IID / 5)) * 0.06 seconds
+  Action: Tile -> FlourishCue: Open
+```
+
+### Open position
+
+Remembers where the object belongs when it is open.
+
+**Scenario:** A panel gets wider when the player buys more slots, and keeps that size from then on.
+
+```
+Event: BuySlotButton -> On clicked
+  Action: Bag -> Set width to Self.Width + 64
+  Action: Bag -> FlourishCue: Update open position
+```
+
+**Scenario:** A context menu opens where the player right-clicked.
+
+```
+Event: Mouse -> On Right button clicked
+  Action: ContextMenu -> FlourishCue: Set closed (no animation)
+  Action: ContextMenu -> Set position to (Mouse.X, Mouse.Y)
+  Action: ContextMenu -> FlourishCue: Update open position
+  Action: ContextMenu -> FlourishCue: Open
+```
+
+### Reactions
+
+Tells your events when an animation starts, runs and ends.
+
+**Scenario:** The game goes to the next layout only after the curtain has covered the screen.
+
+```
+// Curtain covers the screen when it is open, and has Start Hidden turned on
+Event: PlayButton -> On clicked
+  Action: Curtain -> FlourishCue: Open
+
+Event: Curtain -> FlourishCue: On opened
+  Action: System -> Go to layout "Game"
+```
+
+**Scenario:** A spinner runs only while the panel is moving.
+
+```
+Event: Panel -> FlourishCue: Is opening or closing
+  Action: Spinner -> Rotate 5 degrees clockwise
+```
+
+### UIDirector
+
+Plays the animations of a whole screen together.
+
+**Scenario:** Leaving for the title screen should not wait for running animations.
+
+```
+Event: QuitButton -> On clicked
   Action: UIDirector -> Skip animation of ""
   Action: System -> Go to layout "Title"
 ```
 
 Tip: **Skip animation** with a blank layer name reaches every FlourishCue object on every managed layer and snaps each to its finished state.
 
+**Scenario:** Music starts when the whole screen has arrived.
+
+```
+Event: UIDirector -> On "Main Menu" opened
+  Action: Audio -> Play "menu" looping
+  // Fires after the slowest FlourishCue object, so no Wait is needed
+```
+
 ---
 
-## 17. Game Use Cases
+## 18. Game Use Cases
 
-Twenty standalone scenarios you can translate directly into events.
+Thirty situations you can translate directly into events, followed by [ideas for 28 genres](#other-game-use-cases). Unless a use case says otherwise, set the animations in the Properties bar.
 
-### Use Case 1 - Simplest possible entrance
+| Looking for | Use cases |
+|---|---|
+| Popups, dialogs and tooltips | [2](#use-case-2-a-confirmation-dialog), [15](#use-case-15-a-tooltip-at-the-mouse), [25](#use-case-25-press-e-near-a-door), [28](#use-case-28-a-dialogue-box-that-starts-typing-when-it-is-ready) |
+| Menus and lists that build up | [3](#use-case-3-a-main-menu-that-builds-up), [6](#use-case-6-dealing-cards-with-sound), [19](#use-case-19-a-results-screen), [21](#use-case-21-the-stars-at-the-end-of-a-level) |
+| Messages and things that hide themselves | [4](#use-case-4-a-message-that-hides-itself), [18](#use-case-18-damage-numbers), [24](#use-case-24-achievements-that-wait-their-turn), [26](#use-case-26-a-health-bar-that-hides-itself) |
+| Replacing one thing with another | [13](#use-case-13-hints-in-order), [20](#use-case-20-going-to-another-layout-after-everything-has-closed), [22](#use-case-22-changing-tabs-in-two-steps), [23](#use-case-23-new-cards-in-a-shop) |
+| UIDirector and the other UI addons | [7](#use-case-7-a-shop-screen-with-uidirector), [16](#use-case-16-a-pause-menu-that-stops-the-game-with-uidirector), [30](#use-case-30-a-settings-screen-with-all-the-ui-addons) |
+
+### Use Case 1: The simplest entrance
 
 **Scenario:** A logo fades in when the title screen loads.
 
 ```
-Event: On start of layout
-  Action: Logo -> FlourishCue: Play open
-  // Logo's Open Animation is set to Fade in the Properties bar
+// Logo: Open Animation = Fade
+Event: System -> On start of layout
+  Action: Logo -> FlourishCue: Open
 ```
 
----
+### Use Case 2: A confirmation dialog
 
-### Use Case 2 - Pop-in confirmation dialog
-
-**Scenario:** A "Delete save?" dialog pops in with an overshoot and closes by shrinking away.
+**Scenario:** "Delete save?" pops in and shrinks away.
 
 ```
-// ConfirmDialog has Start Hidden = true in the Properties bar, so it waits off screen
-Event: Button "Delete Save" -> On clicked
-  Action: ConfirmDialog -> FlourishCue: Set open animation "Pop", "Back Out", 0.3
-  Action: ConfirmDialog -> FlourishCue: Play open
+// ConfirmDialog: Start Hidden = on, Open Animation = Pop
+Event: DeleteButton -> On clicked
+  Action: ConfirmDialog -> FlourishCue: Open
 
-Event: Button "Cancel" -> On clicked
-  Action: ConfirmDialog -> FlourishCue: Play close
+Event: CancelButton -> On clicked
+  Action: ConfirmDialog -> FlourishCue: Close
 ```
 
-Tip: Use **On open complete** to enable the dialog's buttons so they cannot be clicked mid-pop.
+Tip: Add FlourishCue to the text and the buttons of the dialog too, and open them in the same event.
 
----
+### Use Case 3: A main menu that builds up
 
-### Use Case 3 - Staggered main menu
-
-**Scenario:** Four menu buttons cascade into view from the bottom.
+**Scenario:** Four menu buttons slide up one after another.
 
 ```
-Event: On start of layout
-  Action: MenuButton (for each) -> FlourishCue: Set open animation "Slide Up", "Back Out", 0.35
-  Action: MenuButton (for each) -> FlourishCue: Set delays (MenuButton.IID * 0.09), 0
-  Action: MenuButton -> FlourishCue: Play open
-  // Buttons rise into place 90 ms apart
+// MenuButton: Open Animation = Slide up
+Event: System -> On start of layout
+  Action: MenuButton -> FlourishCue: Set opening delay to Self.IID * 0.09 seconds
+  Action: MenuButton -> FlourishCue: Open
 ```
 
----
+### Use Case 4: A message that hides itself
 
-### Use Case 4 - Toast notification (standalone, self-closing)
-
-**Scenario:** A "Game saved" banner slides in, holds briefly, then slides out on its own.
+**Scenario:** "Game saved" slides in, waits, slides out and is removed.
 
 ```
-// Toast has Start Hidden = true, so it is invisible until the save happens
-Event: On save complete
-  Action: Toast -> FlourishCue: Set open animation "Slide Down", "Ease Out", 0.25
-  Action: Toast -> FlourishCue: Set close animation "Slide Up", "Ease In", 0.25
-  Action: Toast -> FlourishCue: Play open
+// Notice: Start Hidden = on. Keep one instance outside the layout.
+Event: System -> On save complete
+  Action: System -> Create object Notice on layer "HUD" at (427, 60)
+  Action: Notice -> FlourishCue: Open
 
-Trigger: Toast -> FlourishCue: On open complete
+Event: Notice -> FlourishCue: On opened
   Action: System -> Wait 1.5 seconds
-  Action: Toast -> FlourishCue: Play close
+  Action: Notice -> FlourishCue: Close
+
+Event: Notice -> FlourishCue: On closed
+  Action: Notice -> Destroy
 ```
 
-Tip: Chaining **Play close** off **On open complete** plus a Wait gives a self-dismissing toast with no UIDirector. Because it opens on a save event rather than on start of layout, Start Hidden is required so it does not sit visible beforehand.
+### Use Case 5: An inventory drawer
 
----
-
-### Use Case 5 - Side drawer with mirror close
-
-**Scenario:** A drawer slides in from the left and slides back out the same way.
+**Scenario:** A drawer slides in from the left and goes back the same way.
 
 ```
-// Drawer has Start Hidden = true so it stays parked off screen until opened
-Event: On start of layout
-  Action: Drawer -> FlourishCue: Set open animation "Slide Right", "Ease Out", 0.4
-  Action: Drawer -> FlourishCue: Set mirror close: true
-
-Event: Button "Menu" -> On clicked
-  Action: Drawer -> FlourishCue: Play open
-
-Event: Button "MenuClose" -> On clicked
-  Action: Drawer -> FlourishCue: Play close
-  // Mirror close retraces the slide back out to the left
+// Drawer: Start Hidden = on, Open Animation = Slide right, Close Animation = Reverse of opening
+Event: Keyboard -> On I pressed
+  Action: Drawer -> FlourishCue: Toggle open
 ```
 
----
+Tip: To keep its handle on screen, see [A drawer with a handle](#a-drawer-with-a-handle).
 
-### Use Case 6 - Frame-accurate sound on each card
+### Use Case 6: Dealing cards with sound
 
-**Scenario:** A hand of cards deals out with a sound on every card.
+**Scenario:** A hand of cards is dealt with a sound for every card.
 
 ```
-Event: On deal pressed
-  Action: Card (for each) -> FlourishCue: Set delays (Card.IID * 0.12), 0
-  Action: Card -> FlourishCue: Play open
+Event: DealButton -> On clicked
+  Action: Card -> FlourishCue: Set opening delay to Self.IID * 0.12 seconds
+  Action: Card -> FlourishCue: Open
 
-Trigger: Card -> FlourishCue: On open started
+Event: Card -> FlourishCue: On opening
   Action: Audio -> Play "card_flip" not looping
-  // One sound per card, exactly when it starts moving
 ```
 
----
+### Use Case 7: A shop screen with UIDirector
 
-### Use Case 7 - Per-object screen with UIDirector
-
-**Scenario:** Opening the shop screen animates its header, grid, and footer with different motions.
+**Scenario:** The header, grid and footer of the shop each have their own animation.
 
 #### Layer structure
 ```
 [UI]
     [Shop]
-        Header  (FlourishCue: Slide Down)
-        Grid    (FlourishCue: Scale Up, open delay 0.1)
-        Footer  (FlourishCue: Slide Up,  open delay 0.2)
+        Header  (FlourishCue: Slide down)
+        Grid    (FlourishCue: Scale from small, Open Delay 100)
+        Footer  (FlourishCue: Slide up, Open Delay 200)
     [Main Menu]
 ```
 
 #### Event sheet
 ```
-Event: On start of layout
+Event: System -> On start of layout
   Action: UIDirector -> Set up layer "Shop" as Screen
   Action: UIDirector -> Set up layer "Main Menu" as Screen
   Action: UIDirector -> Go to screen "Main Menu" (Open on top)
 
-Event: Button "Open Shop" -> On clicked
+Event: ShopButton -> On clicked
   Action: UIDirector -> Go to screen "Shop" (Open on top)
-  // Header drops in, grid pops a beat later, footer rises last
+  // The header drops in, the grid follows, the footer rises last
 ```
 
----
+### Use Case 8: No clicks before the panel is ready
 
-### Use Case 8 - Gate interaction until fully open
-
-**Scenario:** A purchase button must not be clickable while its panel is still animating in.
+**Scenario:** A purchase button must not work while its panel is still opening.
 
 ```
-Event: PurchaseButton -> On clicked
+Event: BuyButton -> On clicked
   Condition: BuyPanel -> FlourishCue: Is open
-  Condition: BuyPanel -> FlourishCue: Is animating [inverted]
-    Action: ... process the purchase ...
+  Condition: BuyPanel -> FlourishCue: Is not animating
+    Action: System -> Subtract ItemPrice from Coins
 ```
 
-Tip: Combining **Is open** with an inverted **Is animating** means "fully open and settled."
+### Use Case 9: A logo the player can skip
 
----
-
-### Use Case 9 - Skippable intro sequence
-
-**Scenario:** A studio logo plays a long elastic entrance; pressing any key skips to the end.
+**Scenario:** A studio logo has a long entrance, and any key skips it.
 
 ```
-Event: On start of layout
-  Action: StudioLogo -> FlourishCue: Set open animation "Scale Up", "Elastic Out", 1.2
-  Action: StudioLogo -> FlourishCue: Play open
+// Logo: Open Animation = Scale from small, Open Easing = Elastic Out, Open Duration = 1200
+Event: System -> On start of layout
+  Action: Logo -> FlourishCue: Open
 
 Event: Keyboard -> On any key pressed
-  Condition: StudioLogo -> FlourishCue: Is animating
-    Action: StudioLogo -> FlourishCue: Finish animation
+  Action: Logo -> FlourishCue: Skip animation
+
+Event: Logo -> FlourishCue: On opened
+  Action: System -> Go to layout "Title"
+  // Also triggers when the player skips
 ```
 
----
+### Use Case 10: A reduced motion setting
 
-### Use Case 10 - Reduced-motion accessibility toggle
-
-**Scenario:** When the player enables reduced motion, all flourishes become quick fades.
+**Scenario:** With reduced motion turned on, everything becomes a quick fade.
 
 ```
-Event: On "Reduced Motion" toggled on
-  Action: UIElement (for each) -> FlourishCue: Set open animation "Fade", "Linear", 0.12
-  Action: UIElement (for each) -> FlourishCue: Set close animation "Fade", "Linear", 0.1
-  Action: UIElement (for each) -> FlourishCue: Set delays 0, 0
-  // No stagger, no scale, no slide; just a fast fade
+// UIElements is a family with the FlourishCue behavior
+Event: System -> On start of layout
+  Condition: System -> ReducedMotion = 1
+    Action: UIElements -> FlourishCue: Set opening and closing animation to Fade (Linear, 0.1 seconds)
+    Action: UIElements -> FlourishCue: Set opening and closing delay to 0 seconds
 ```
 
----
+### Use Case 11: A panel that stays centered
 
-### Use Case 11 - Responsive reposition
-
-**Scenario:** A panel re-centers when the window resizes and must animate around its new spot.
+**Scenario:** A panel moves to the new center when the window is resized.
 
 ```
-Event: On window resized
-  Action: Panel -> Set position to (ViewportWidth / 2, ViewportHeight / 2)
-  Action: Panel -> FlourishCue: Recapture resting state
-  // Future opens and closes use the new centered position
+Event: Browser -> On resized
+  Action: Panel -> Set position to (ViewportMidX("HUD"), ViewportMidY("HUD"))
+  Action: Panel -> FlourishCue: Update open position
 ```
 
----
+### Use Case 12: Skip the entrance on a second visit
 
-### Use Case 12 - Snap to a known state on load
-
-**Scenario:** When returning to a layout, the HUD should already be present with no entrance animation.
+**Scenario:** The menu only builds up the first time it is shown.
 
 ```
-Event: On start of layout
-  Action: HUD -> FlourishCue: Snap open
-  // HUD is visible immediately; its entrance animation is skipped this time
+Event: System -> On start of layout
+  Condition: System -> MenuSeen = 0
+    Action: MenuButton -> FlourishCue: Open
+    Action: System -> Set MenuSeen to 1
+  // Later visits do nothing: without Start Hidden the buttons are already open
 ```
 
----
+### Use Case 13: Hints in order
 
-### Use Case 13 - Sequential reveal (one after the previous finishes)
-
-**Scenario:** A tutorial reveals three hints, each only after the previous one has fully appeared.
+**Scenario:** Each hint appears after the previous one has arrived.
 
 ```
-Event: On start of tutorial
-  Action: Hint1 -> FlourishCue: Play open
+// All hints: Start Hidden = on
+Event: System -> On start of layout
+  Action: Hint1 -> FlourishCue: Open
 
-Trigger: Hint1 -> FlourishCue: On open complete
-  Action: Hint2 -> FlourishCue: Play open
+Event: Hint1 -> FlourishCue: On opened
+  Action: Hint2 -> FlourishCue: Open
 
-Trigger: Hint2 -> FlourishCue: On open complete
-  Action: Hint3 -> FlourishCue: Play open
+Event: Hint2 -> FlourishCue: On opened
+  Action: Hint3 -> FlourishCue: Open
 ```
 
-Tip: Chaining on **On open complete** gives strict sequencing without timers.
+### Use Case 14: Particles that grow with a reward
 
----
-
-### Use Case 14 - Progress-linked particle burst
-
-**Scenario:** A reward icon emits more particles the further along its pop is.
+**Scenario:** A reward icon throws out more particles the further it has opened.
 
 ```
-Event: Every tick
-  Condition: Reward -> FlourishCue: Is animating
-  Condition: Reward.FlourishCue.Phase = "opening"
-    Action: Particles -> Set rate to (Reward.FlourishCue.Progress * 200)
+Event: Reward -> FlourishCue: Is opening
+  Action: Sparks -> Set rate to Reward.FlourishCue.Progress * 200
+
+Event: Reward -> FlourishCue: On opened
+  Action: Sparks -> Set rate to 0
 ```
 
----
+### Use Case 15: A tooltip at the mouse
 
-### Use Case 15 - Standalone close that actually disappears
-
-**Scenario:** A popup used without UIDirector must vanish on close, not linger at double size.
+**Scenario:** A tooltip opens next to the item under the mouse.
 
 ```
-// Popup has Start Hidden = true so it is invisible until opened
-Event: On start of layout
-  Action: Popup -> FlourishCue: Set close animation "Scale Up", "Ease In", 0.2
-  // Scale Up close shrinks AND fades, unlike the default Scale Down which stays visible
+// Tooltip: Start Hidden = on, Open Animation = Fade
+Event: Mouse -> Cursor is over Item
+  Condition: System -> Trigger once
+    Action: Tooltip -> FlourishCue: Set closed (no animation)
+    Action: Tooltip -> Set position to (Mouse.X + 16, Mouse.Y + 16)
+    Action: Tooltip -> FlourishCue: Update open position
+    Action: Tooltip -> FlourishCue: Open
 
-Event: Button "Open" -> On clicked
-  Action: Popup -> FlourishCue: Play open
-
-Event: Button "X" -> On clicked
-  Action: Popup -> FlourishCue: Play close
+Event: Mouse -> Cursor is not over Item
+  Condition: System -> Trigger once
+    Action: Tooltip -> FlourishCue: Close
 ```
 
-Tip: In standalone mode avoid `Scale Down` as a close type unless you hide the object another way, and remember to turn on Start Hidden for popups that open later.
+### Use Case 16: A pause menu that stops the game with UIDirector
 
----
-
-### Use Case 16 - Pause menu that stops the game with UIDirector
-
-**Scenario:** A pause menu pops in while the game freezes, using UIDirector for the layer and FlourishCue for the panel.
+**Scenario:** A pause screen pops in while the game stands still.
 
 ```
-Event: On start of layout
+// PausePanel: Open Animation = Scale from small, Open Easing = Back Out
+Event: System -> On start of layout
   Action: UIDirector -> Set up layer "Pause" as Screen
   Action: UIDirector -> Set game time scale to 0 while "Pause" is open
-  // PausePanel carries FlourishCue: Scale Up, Back Out
 
-Event: Key "Escape" -> On pressed
+Event: Keyboard -> On Escape pressed
   Action: UIDirector -> Go to screen "Pause" (Open on top)
-  // Game freezes; PausePanel still pops in because UIDirector plays it on real time
+  // The game stops; PausePanel still pops in because UIDirector plays it on real time
 ```
 
-Tip: Animations that UIDirector starts run on real time, so FlourishCue motion still plays while the game is paused. An animation you start yourself with **Play open** or **Play close** follows game time and waits until the game resumes.
+Tip: Without UIDirector, use **Set object time scale** as shown in [While the game is paused](#while-the-game-is-paused).
 
----
+### Use Case 17: A loud entrance and a quiet exit
 
-### Use Case 17 - Different open and close personalities
-
-**Scenario:** A reward chest bounces in dramatically but closes quietly.
+**Scenario:** A reward chest bounces in but leaves quietly.
 
 ```
-Event: On start of layout
-  Action: Chest -> FlourishCue: Set open animation "Pop", "Bounce Out", 0.6
-  Action: Chest -> FlourishCue: Set close animation "Fade", "Ease In", 0.15
-  Action: Chest -> FlourishCue: Set mirror close: false
+Event: System -> On start of layout
+  Action: Chest -> FlourishCue: Set opening animation to Scale from small (Bounce Out, 0.6 seconds)
+  Action: Chest -> FlourishCue: Set closing animation to Fade (Ease In, 0.15 seconds)
 ```
 
----
+### Use Case 18: Damage numbers
 
-### Use Case 18 - Cleanup on close complete
-
-**Scenario:** A floating damage number animates in, then destroys itself once its close finishes.
+**Scenario:** A number appears over an enemy, disappears and is removed.
 
 ```
-Event: On enemy hit
-  Action: System -> Create DamageText at (Enemy.X, Enemy.Y)
-  Action: DamageText -> FlourishCue: Play open
+// DamageText: Start Hidden = on, Open Animation = Slide up, Slide Distance = 30, Close Animation = Fade
+Event: Bullet -> On collision with Enemy
+  Action: System -> Create object DamageText on layer "HUD" at (Enemy.X, Enemy.Y - 40)
+  Action: DamageText -> FlourishCue: Open
 
-Trigger: DamageText -> FlourishCue: On open complete
-  Action: DamageText -> FlourishCue: Play close
+Event: DamageText -> FlourishCue: On opened
+  Action: DamageText -> FlourishCue: Close
 
-Trigger: DamageText -> FlourishCue: On close complete
+Event: DamageText -> FlourishCue: On closed
   Action: DamageText -> Destroy
 ```
 
-Tip: Destroying on **On close complete** guarantees the object is fully off screen before it is removed.
+### Use Case 19: A results screen
 
----
-
-### Use Case 19 - Mixed cascade direction
-
-**Scenario:** A results screen where stats slide in from the left and the total slides up last.
+**Scenario:** The rows slide in one after another and the total comes last.
 
 ```
-Event: On results shown
-  Action: StatRow (for each) -> FlourishCue: Set open animation "Slide Right", "Quartic Out", 0.3
-  Action: StatRow (for each) -> FlourishCue: Set delays (StatRow.IID * 0.1), 0
-  Action: StatRow -> FlourishCue: Play open
-  Action: TotalRow -> FlourishCue: Set open animation "Slide Up", "Back Out", 0.4
-  Action: TotalRow -> FlourishCue: Set delays 0.6, 0
-  Action: TotalRow -> FlourishCue: Play open
+Event: System -> On start of layout
+  Action: StatRow -> FlourishCue: Set opening delay to Self.IID * 0.1 seconds
+  Action: StatRow -> FlourishCue: Open
+  Action: TotalRow -> FlourishCue: Set opening delay to StatRow.Count * 0.1 + 0.2 seconds
+  Action: TotalRow -> FlourishCue: Open
 ```
 
----
+### Use Case 20: Going to another layout after everything has closed
 
-### Use Case 20 - Read timings to schedule follow-up logic
-
-**Scenario:** After a banner finishes opening, wait exactly as long as its own open took before auto-advancing.
+**Scenario:** The menu buttons leave one after another before the game starts.
 
 ```
-Trigger: Banner -> FlourishCue: On open complete
-  Action: System -> Wait (Banner.FlourishCue.OpenDuration) seconds
-  Action: System -> Go to next scene
+Event: PlayButton -> On clicked
+  Action: MenuButton -> FlourishCue: Set closing delay to Self.IID * 0.05 seconds
+  Action: MenuButton -> FlourishCue: Close
+  Action: System -> Wait (MenuButton.Count - 1) * 0.05 + MenuButton.FlourishCue.CloseDuration + 0.05 seconds
+  Action: System -> Go to layout "Game"
 ```
 
-Tip: Reading `OpenDuration` keeps follow-up timing in sync even if you change the animation length later.
+Tip: **On closed** triggers for every button. Reading `CloseDuration` waits for the last one, also after you change the animation length.
 
----
+### Use Case 21: The stars at the end of a level
+
+**Scenario:** One to three stars pop in, one after another, each with a sound.
+
+```
+// Star: three instances, Start Hidden = on, Open Animation = Pop
+Event: System -> On start of layout
+  Condition: Star -> Pick instances where Star.IID < StarsEarned
+    Action: Star -> FlourishCue: Set opening delay to 0.4 + Self.IID * 0.3 seconds
+    Action: Star -> FlourishCue: Open
+
+Event: Star -> FlourishCue: On opening
+  Action: Audio -> Play "star" not looping
+```
+
+### Use Case 22: Changing tabs in two steps
+
+**Scenario:** The old tab closes first, and only then the new one opens.
+
+```
+// TabPanel: one instance per tab with an instance variable TabName. CurrentTab is a global variable.
+Event: TabButton -> On clicked
+  Condition: System -> CurrentTab ≠ TabButton.TabName
+    Action: System -> Set CurrentTab to TabButton.TabName
+    Action: TabPanel -> FlourishCue: Close
+    // Panels that are already closed ignore this
+
+Event: TabPanel -> FlourishCue: On closed
+  Condition: System -> Pick all TabPanel
+  Condition: TabPanel -> TabName = CurrentTab
+    Action: TabPanel -> FlourishCue: Open
+```
+
+Tip: **On closed** picks the panel that closed. **Pick all** is needed to reach the other one.
+
+### Use Case 23: New cards in a shop
+
+**Scenario:** The player pays for new offers. Every card shrinks away, changes, and comes back.
+
+```
+// ShopCard: Close Animation = Scale to small. Its animation has one frame per item.
+Event: RerollButton -> On clicked
+  Action: System -> Subtract 2 from Coins
+  Action: ShopCard -> FlourishCue: Set opening and closing delay to Self.IID * 0.06 seconds
+  Action: ShopCard -> FlourishCue: Close
+
+Event: ShopCard -> FlourishCue: On closed
+  Action: ShopCard -> Set animation frame to int(random(Self.AnimationFrameCount))
+  Action: ShopCard -> FlourishCue: Open
+  // Each card changes while it is hidden, without waiting for the others
+```
+
+### Use Case 24: Achievements that wait their turn
+
+**Scenario:** Three achievements are unlocked at once, and their banners are shown one by one.
+
+```
+// Queue is an Array with width 0. Banner and BannerText: Start Hidden = on
+Event: Function -> On "Unlock" (parameter Title)
+  Action: Queue -> Push back Title on X axis
+
+Event: Queue -> Width > 0
+  Condition: Banner -> FlourishCue: Is open [inverted]
+  Condition: Banner -> FlourishCue: Is not animating
+    Action: BannerText -> Set text to Queue.At(0)
+    Action: Queue -> Pop front on X axis
+    Action: Banner -> FlourishCue: Open
+    Action: BannerText -> FlourishCue: Open
+
+Event: Banner -> FlourishCue: On opened
+  Action: System -> Wait 2 seconds
+  Action: Banner -> FlourishCue: Close
+  Action: BannerText -> FlourishCue: Close
+```
+
+Tip: An inverted **Is open** together with **Is not animating** means "completely closed".
+
+### Use Case 25: "Press E" near a door
+
+**Scenario:** A prompt appears when the player comes close and goes away when they leave.
+
+```
+// Prompt: Start Hidden = on
+Event: System -> distance(Player.X, Player.Y, Door.X, Door.Y) < 80
+  Condition: Prompt -> FlourishCue: Is open [inverted]
+    Action: Prompt -> FlourishCue: Open
+
+Event: System -> Else
+  Action: Prompt -> FlourishCue: Close
+```
+
+Tip: These events run every tick. **Close** ignores an object that is already closed, but **Open** plays the animation again on one that is already open, so it needs the inverted **Is open**.
+
+### Use Case 26: A health bar that hides itself
+
+**Scenario:** The health bar appears when the player is hit and hides after two seconds without damage.
+
+```
+// HealthBar: Start Hidden = on, and it also has the Timer behavior
+Event: Player -> On collision with EnemyBullet
+  Action: EnemyBullet -> Destroy
+  Action: HealthBar -> Start timer "hide" for 2 seconds (Once)
+  // Starting the timer again restarts the two seconds
+  Condition: HealthBar -> FlourishCue: Is open [inverted]
+    Action: HealthBar -> FlourishCue: Open
+
+Event: HealthBar -> On timer "hide"
+  Action: HealthBar -> FlourishCue: Close
+```
+
+Tip: If the player is hit while the bar is closing, **Open** turns it back from where it is.
+
+### Use Case 27: A map while a key is held
+
+**Scenario:** The map is on screen for as long as the player holds Tab.
+
+```
+// Map: Start Hidden = on
+Event: Keyboard -> On Tab pressed
+  Action: Map -> FlourishCue: Open
+
+Event: Keyboard -> On Tab released
+  Action: Map -> FlourishCue: Close
+```
+
+Tip: A quick tap looks right too, because **Close** takes over halfway instead of jumping.
+
+### Use Case 28: A dialogue box that starts typing when it is ready
+
+**Scenario:** The box slides up, the text is typed out, and the conversation goes on after the box has left.
+
+```
+// DialogueBox and DialogueText: Start Hidden = on. DialogueText: Open Animation = None (instant)
+Event: Function -> On "Say" (parameter Line)
+  Action: System -> Set NextLine to Line
+  Action: DialogueBox -> FlourishCue: Open
+
+Event: DialogueBox -> FlourishCue: On opened
+  Action: DialogueText -> FlourishCue: Open
+  Action: DialogueText -> Typewriter text NextLine over 1.5 seconds
+
+Event: Keyboard -> On Space pressed
+  Condition: DialogueBox -> FlourishCue: Is open
+    Action: DialogueText -> FlourishCue: Set closed (no animation)
+    Action: DialogueBox -> FlourishCue: Close
+
+Event: DialogueBox -> FlourishCue: On closed
+  Action: Function -> Call "NextStep"
+```
+
+### Use Case 29: A quest log that survives saving
+
+**Scenario:** The player saves with the quest log open. After loading, it is open again and the game waits.
+
+```
+// QuestLog: Start Hidden = on
+Event: Keyboard -> On Q pressed
+  Action: QuestLog -> FlourishCue: Toggle open
+
+Event: System -> On load complete
+  Condition: QuestLog -> FlourishCue: Is open
+    Action: System -> Set group "Player controls" deactivated
+
+Event: QuestLog -> FlourishCue: On closed
+  Action: System -> Set group "Player controls" activated
+```
+
+Tip: FlourishCue brings back the open log by itself. Loading does not fire **On opened**, so check **Is open** in **On load complete** for anything that goes with it.
+
+### Use Case 30: A settings screen with all the UI addons
+
+**Scenario:** The settings slide in and work with a mouse, touch, keyboard and gamepad, and one action goes back.
+
+#### Layer structure
+```
+[UI]
+    [Settings]
+        SettingsPanel  (FlourishCue: Slide up)
+        MenuButton     (ButtonKit, FlourishCue: Scale from small, Open Delay 150)
+    [Main Menu]
+        MenuButton     (ButtonKit, FlourishCue: Scale from small)
+```
+
+#### Event sheet
+```
+// UIForge is in the project. MenuButton has an instance variable Action.
+Event: System -> On start of layout
+  Action: UIDirector -> Set up layer "Main Menu" as Screen
+  Action: UIDirector -> Set up layer "Settings" as Screen
+  Action: UIDirector -> Go to screen "Main Menu" (Open on top)
+
+Event: MenuButton -> ButtonKit: On clicked
+  Condition: MenuButton -> Action = "settings"
+    Action: UIDirector -> Go to screen "Settings" (Open on top)
+  Condition: MenuButton -> Action = "back"
+    Action: UIDirector -> Go back
+```
+
+Tip: UIDirector plays the animations, and UIForge moves the focus to the new screen. Pick *None (instant)* in **Set up layer** if only the objects should move.
 
 ### Other game use cases
 
-**Platformer:** Pop level-start banners in with Bounce Out and slide the HUD up from the bottom on spawn.
+**Platformer:** Pop the level name in at the start and slide the HUD down after it. Show the coin counter only when a coin is collected, and let it close by itself after two seconds. At the end of the level, open the stars one by one.
 
-**Metroidvania:** Slide the map panel in from the side with mirror close, and fade ability-unlock cards in with a stagger.
+**Metroidvania:** Slide the map in from the side with **Reverse of opening**, so it goes back the same way. Fade in the card of a new ability, and slide the name of each area up when the player enters it.
 
-**Top-down shooter:** Scale up wave-warning popups and use frame-accurate started triggers to sync alarm sounds.
+**Top-down shooter:** Use **Scale from large** for wave warnings and play the alarm in **On opening**. Slide weapon pickups up over the player, and let the health bar hide itself between fights.
 
-**Roguelike:** Cascade the item-reward grid with incrementing delays and pop the run-summary numbers in one by one.
+**Roguelike:** Open the choice of rewards one card at a time and close the cards that were not chosen. After a run, bring in the statistics row by row, with the total last.
 
-**JRPG:** Slide battle command menus up into place and pop damage numbers with Elastic Out for impact.
+**JRPG:** Slide the battle commands up when it is a character's turn, and close them after a choice. Damage numbers get a short slide and are destroyed in **On closed**.
 
-**Visual novel:** Fade character name plates in and slide the dialogue box up, gating text advance until On open complete.
+**Visual novel:** Slide the dialogue box up and start typing in **On opened**. Fade portraits in and out with Linear, and open the answers one after another so the player reads them in order.
 
-**Puzzle game:** Pop the level-complete stars in sequentially using chained On open complete triggers.
+**Puzzle game:** Open the board in a diagonal wave at the start of a level. Pop in combo words for a moment, and use **Skip animation** when the player starts to play before the board is ready.
 
-**Survival crafting:** Slide the crafting drawer in with mirror close and fade recipe tooltips on hover.
+**Survival crafting:** Keep the handle of the crafting drawer on screen with **Hide When Closed** off. Open a recipe's tooltip at the mouse with **Update open position**, and slide in a message for every item picked up.
 
-**City builder:** Stagger building-info panels in and use Progress to fade a backing scrim alongside them.
+**City builder:** Open the panel of a building where the player clicked. Slide the build menu up from the bottom edge, and show warnings about power or water one at a time from a queue.
 
-**Auto battler:** Pop shop cards in with a stagger each round and snap them closed instantly between rounds with Finish animation.
+**Tower defense:** Pop the upgrade menu open around the selected tower and close it when another one is selected. Slide the wave counter down between waves, and use **Is not animating** to block a purchase during the animation.
 
-**Deckbuilder:** Deal cards with a per-instance delay cascade and a flip sound on each On open started.
+**Auto battler:** Close the shop cards, change them in **On closed**, and open them again for a new offer. When the player rerolls quickly, **Skip animation** keeps up with them.
 
-**Tactics game:** Slide ability popups up and scale unit-detail panels in while gameplay is paused with UIDirector's **Set game time scale while open**.
+**Deckbuilder:** Deal the hand with a delay and a sound for every card. Open a large preview of a card with **Scale from small**, and slide played cards away with **Close**.
 
-**Stealth game:** Fade alert indicators in fast with Linear easing and out just as quickly, no overshoot to distract.
+**Tactics game:** Slide ability popups up and scale unit-detail panels in while gameplay is paused with UIDirector's **Set game time scale while open**. Announce whose turn it is with a banner that enters on one side and leaves on the other.
 
-**Racing game:** Slide the countdown banner down, pop the position indicator, and skip all flourishes instantly on rematch.
+**Stealth game:** Fade warnings in and out quickly with Linear, so they inform without distracting. Show the "Hide" prompt only close to a hiding place, with an inverted **Is open** as in Use Case 25.
 
-**Idle game:** Pop reward popups in with Back Out and let them self-close as toasts using the On open complete chain.
+**Racing game:** Use **Scale from large** for each number of the countdown and pop in the final position. **Set open or closed** puts the whole HUD back in place for a rematch.
 
-**Farm sim:** Slide the inventory and calendar panels in from opposite sides, each with its own easing personality.
+**Sports game:** Slide the score banner down after every goal and close it when play goes on. At half time, bring in the statistics of both teams from opposite sides with **Slide left** and **Slide right**.
 
-**Rhythm game:** Keep gameplay flourishes to fast fades and reserve Elastic Out scale pops for song-select and results.
+**Fighting game:** Use **Scale from large** for "Round 1" and start the fight in **On closed**. The combo counter opens at the first hit and closes when its timer runs out.
 
-**Party game:** Pop multiple prompts in at once with staggered delays and clear them with a single Finish animation per object.
+**Idle game:** Pop in rewards that close by themselves after a second. New upgrades slide into the list with a small delay each, and the "Welcome back" window opens after loading.
 
-**Educational game:** Reveal lesson steps sequentially with chained On open complete triggers so each appears after the last.
+**Farm sim:** Slide the calendar in from one side and the bag from the other. At the end of the day, open the list of sold crops row by row, and set the delay of the total from the number of rows.
 
-**Narrative adventure:** Fade journal entries in with a gentle stagger and mirror-close the menu drawers for a tactile feel.
+**Rhythm game:** Keep to quick fades during a song, so nothing distracts from the notes. Save Elastic Out for the song list, the results and a new high score.
+
+**Party game:** Pop in one prompt per player with a small delay between them. When everybody has answered, close them all with one action and open the results in **On closed** of the last one.
+
+**Quiz or educational game:** Show the question first and open the answers after it with a delay. Reveal each step of an explanation after the previous one has arrived.
+
+**Narrative adventure:** Fade in journal entries one after another and slide choices up from the bottom. A long fade on a black object that covers the screen makes a simple change of scene.
+
+**Escape room:** Use **Scale from small** when an object is examined up close and close it with a click anywhere. The inventory drawer slides in for a moment when a new item is found.
+
+**Horror game:** Fade the interface in only when it is needed, with a long Open Duration for a slow, uneasy feel. Notes open with a fade, and a sudden message can use **None (instant)**.
+
+**Strategy game:** Slide the technology panel in from the edge and keep its tab visible. Diplomacy messages wait in a queue, and reports open their rows one after another at the end of a turn.
+
+**Mobile puzzle or match game:** Pop in the daily reward and slide the goal of the level down before it starts. Let the shop slide up from the bottom, where a thumb can reach its buttons.
+
+**Local multiplayer lobby:** Slide in a player card when somebody joins and close it when they leave. When everybody is ready, play the countdown and close all cards one after another.
 
 ---
 
-## 18. Scripting (C3 Script / JavaScript)
+## 19. Scripting
 
-Every FlourishCue action, condition, and expression is exposed to script, so you can drive animations and read state from JavaScript exactly as you would from the event sheet. The five triggers are the only members not exposed (triggers are caught in the event sheet).
+Everything except the triggers can be called from JavaScript, and triggers have listeners.
 
-### Accessing the behavior
+### Getting the behavior
 
-Get the instance you want, then reach its FlourishCue behavior through the behaviors map. The behavior name comes from how it appears in your project (by default `FlourishCue`), not from the addon ID.
+The name is the one in your project, `FlourishCue` by default.
 
 ```js
-// Assume "Panel" is an object type with the FlourishCue behavior
-const panel = runtime.objects.Panel.getFirstInstance();
-const fc = panel.behaviors.FlourishCue;
-
-fc.PlayOpen();
+const popup = runtime.objects.Popup.getFirstInstance();
+const cue = popup.behaviors.FlourishCue;
+cue.PlayOpen();
 ```
 
-For a behavior on a Sprite or any world object, the same pattern applies: `instance.behaviors.FlourishCue`.
+### Actions
 
-### Calling actions from script
+These run the same code as the actions in the event sheet, so they have the same effect and fire the same triggers. Some script names differ from the names you see in the editor, so that scripts written for version 1.0 keep working.
 
-Because the actions are exposed, the runtime copies each action function directly onto the behavior instance under a **PascalCase** name derived from its file. Calling the method has exactly the same effect as running the event sheet action. Parameter order matches the action.
-
-| Method | Parameters |
+| Method | Action in the event sheet |
 |---|---|
-| `PlayOpen` | none |
-| `PlayClose` | none |
-| `SnapOpen` | none |
-| `SnapClose` | none |
-| `FinishAnimation` | none |
-| `SetOpenAnimation` | `type, easing, duration` (duration in seconds) |
-| `SetCloseAnimation` | `type, easing, duration` (duration in seconds) |
-| `SetDelays` | `openDelay, closeDelay` (seconds) |
-| `SetSlideDistance` | `pixels` |
-| `SetMirrorClose` | `enabled` (boolean) |
-| `RecaptureRestingState` | none |
+| `PlayOpen()` | Open |
+| `PlayClose()` | Close |
+| `Toggle()` | Toggle open |
+| `SetInstantly(state)` | Set open or closed. `"open"` or `"closed"` |
+| `FinishAnimation()` | Skip animation |
+| `SetAnimation(when, type, easing, seconds)` | Set animation |
+| `SetDelay(when, seconds)` | Set delay |
+| `SetSlideDistance(pixels)` | Set slide distance |
+| `RecaptureRestingState()` | Update open position |
 
-The `type` and `easing` arguments are the lowercase option identifiers used throughout the behavior. They are:
+The choices are written as text:
 
-- **Animation type:** `"fade"`, `"scale_up"`, `"scale_down"`, `"slide_left"`, `"slide_right"`, `"slide_up"`, `"slide_down"`, `"pop"`, `"none"`.
-- **Easing:** `"linear"`, `"ease_in"`, `"ease_out"`, `"ease_in_out"`, `"quadratic_out"`, `"quartic_out"`, `"exponential_out"`, `"circular_out"`, `"back_out"`, `"elastic_out"`, `"bounce_out"`.
+- **when:** `"opening"`, `"closing"`, `"both"`
+- **type:** `"fade"`, `"scale_up"` (from or to small), `"scale_down"` (from or to large), `"slide_left"`, `"slide_right"`, `"slide_up"`, `"slide_down"`, `"pop"`, `"none"`, `"reverse_open"` (closing only)
+- **easing:** `"linear"`, `"ease_in"`, `"ease_out"`, `"ease_in_out"`, `"quadratic_out"`, `"quartic_out"`, `"exponential_out"`, `"circular_out"`, `"back_out"`, `"elastic_out"`, `"bounce_out"`
 
-```js
-const fc = runtime.objects.Dialog.getFirstInstance().behaviors.FlourishCue;
-fc.SetOpenAnimation("pop", "back_out", 0.3);
-fc.SetMirrorClose(true);
-fc.PlayOpen();
-```
+The position of the choice in the list, counted from 0, works too.
 
-### Reading state from script
+### Reading the state
 
-The conditions and expressions are exposed too, so you can read state by calling them as methods. Conditions return booleans; expressions return their value.
+| Method | Returns |
+|---|---|
+| `IsOpen()` | `true` while open or opening |
+| `IsInPhase(phase)` | Is animating. Pass `"opening"`, `"closing"`, `"any"` or `"idle"` |
+| `Phase()` | `"opening"`, `"closing"` or `"idle"` |
+| `Progress()` | 0 to 1 |
+| `OpenDuration()`, `CloseDuration()` | Seconds |
 
-| Method | Returns | Notes |
-|---|---|---|
-| `IsAnimating()` | boolean | True while opening or closing. |
-| `IsOpen()` | boolean | True at or animating toward the resting state. |
-| `IsInPhase(phase)` | boolean | Pass `"opening"`, `"closing"`, or `"idle"`. |
-| `Phase()` | string | `"opening"`, `"closing"`, or `"idle"`. |
-| `Progress()` | number | `0` to `1`; `0` while idle or in a delay. |
-| `OpenDuration()` | number | Open duration in seconds. |
-| `OpenDurationMs()` | number | Open duration in milliseconds. |
-| `CloseDuration()` | number | Close duration in seconds. |
-| `CloseDurationMs()` | number | Close duration in milliseconds. |
+### Listening to triggers
 
-```js
-const fc = runtime.objects.Card.getFirstInstance().behaviors.FlourishCue;
-if (fc.IsAnimating() && fc.Phase() === "opening") {
-  console.log("Card entrance is", Math.round(fc.Progress() * 100), "% done");
-}
-```
+Use `on` and `off` with the script name of the trigger. Add `{ once: true }` to listen a single time. Construct's own `addEventListener` does not receive these triggers.
 
-### Reacting to lifecycle events from script
-
-FlourishCue's triggers are event-sheet conditions, not DOM-style listeners. To run script when an animation completes, catch the trigger in the event sheet and call a script function from there:
-
-```
-Trigger: Panel -> FlourishCue: On open complete
-  Action: (Script) onPanelOpened()
-```
+| Script name | Trigger |
+|---|---|
+| `"OnOpenStarted"` | On opening |
+| `"OnOpenComplete"` | On opened |
+| `"OnCloseStarted"` | On closing |
+| `"OnCloseComplete"` | On closed |
 
 ```js
-function onPanelOpened() {
-  // Safe to enable input or start dependent logic here
-}
+cue.on("OnCloseComplete", () => popup.destroy(), { once: true });
+cue.PlayClose();
 ```
 
-### Looping over instances
-
-To animate many instances from script, iterate the object type's instances and call the exposed methods on each:
+### Many instances
 
 ```js
-export function staggerOpen(runtime) {
+export function openCards(runtime) {
   const cards = runtime.objects.Card.getAllInstances();
-  cards.forEach((card, i) => {
-    const fc = card.behaviors.FlourishCue;
-    fc.SetDelays(i * 0.08, 0); // cascade 80 ms apart
-    fc.PlayOpen();
-  });
+  for (let i = 0; i < cards.length; i++) {
+    const cue = cards[i].behaviors.FlourishCue;
+    cue.SetDelay("opening", i * 0.08); // the same as Self.IID * 0.08
+    cue.PlayOpen();
+  }
 }
 ```
 
 ### Complete example
 
 ```js
+// Resolves when the dialog has been closed again.
 export function showDialog(runtime) {
-  const dialog = runtime.objects.Dialog.getFirstInstance();
-  if (!dialog) return;
-
-  const fc = dialog.behaviors.FlourishCue;
-
-  // Configure a playful entrance and a quick exit
-  fc.SetOpenAnimation("pop", "back_out", 0.3);
-  fc.SetCloseAnimation("fade", "ease_in", 0.15);
-  fc.SetMirrorClose(false);
-
-  // Play, then poll progress for a custom effect elsewhere
-  fc.PlayOpen();
-  return fc; // caller can read fc.Progress() / fc.IsAnimating() each tick
+  const cue = runtime.objects.Dialog.getFirstInstance().behaviors.FlourishCue;
+  cue.SetAnimation("opening", "pop", "back_out", 0.3);
+  cue.SetAnimation("closing", "fade", "linear", 0.15);
+  cue.PlayOpen();
+  return new Promise((resolve) => cue.on("OnCloseComplete", resolve, { once: true }));
 }
 ```
 
 ---
 
-## 19. Save and Load
+## 20. Saving and Loading
 
-FlourishCue fully supports Construct 3's built-in **Save** and **Load** system. When you save the game, every FlourishCue behavior writes out its complete configuration and current open state, so a loaded game looks and behaves exactly as it did when saved.
+FlourishCue works with Construct's **Save** and **Load** actions. There is nothing to set up.
 
-### What gets saved
-
-| Saved data | Why it matters |
+| Saved | So that |
 |---|---|
-| Start Hidden | Restores the configured starting mode. |
-| Open and close type, easing, duration, and delay | Restores any runtime overrides made with the Set actions, not just the editor defaults. |
-| Slide distance and mirror close | Restores both runtime-only settings. |
-| Open state | Records whether the object was open, so it can be restored to the right state. |
-| Resting position, size, and opacity | Restores the correct animation targets even if the object had been repositioned before saving. |
+| Open or closed | A popup that was open is open after loading. |
+| Animations, easings, lengths, delays and slide distance | Changes made by your events are kept. |
+| The open position | An object you moved still opens in the right place. |
 
-Because the resting state is saved, an object that was moved at runtime (for a responsive layout, say) still opens and closes around its correct on-screen position after a load, with no need to recapture.
-
-### What is not preserved across a load
-
-In-flight animation timing is not resumed mid-tween. After a load, snap the object to the state you want and replay if needed, rather than expecting a half-finished animation to continue from where it was.
+An animation that was playing during the save is not continued. After loading, the object goes straight to the end of it, without triggers.
 
 ```
-Event: On load complete
-  Action: Panel -> FlourishCue: Snap open
-  // Put the panel into a clean, known state after loading
+Event: Keyboard -> On F5 pressed
+  Action: System -> Save game to slot "quick"
+
+Event: Keyboard -> On F9 pressed
+  Action: System -> Load game from slot "quick"
+  // An open inventory is open again, a closed one is closed
 ```
 
 ---
 
-## 20. Tips and Common Mistakes
+## 21. Tips and Common Mistakes
 
-- **Properties are milliseconds, actions are seconds.** The Properties bar fields (Open Duration, Open Delay, etc.) are in milliseconds. The **Set open animation**, **Set close animation**, and **Set delays** actions take seconds. `300` ms equals `0.3` s.
+- **Properties are milliseconds, actions are seconds.** 300 in the Properties bar is 0.3 in an action.
+- **Check Is open before a click counts.** A closed object is invisible, but Touch and Mouse can still find it.
+- **Open plays again on an open object.** In events that run every tick, add an inverted **Is open** before **Open**.
+- **Do not tween the same object at the same time.** FlourishCue sets its position, size and opacity on every frame of an animation. Tween its angle or color instead, or another object.
+- **Use Update open position after moving an object.** Otherwise the next animation takes it back to its old place.
+- **Leave UIDirector's objects to UIDirector.** Do not use **Open** or **Close** yourself on a screen it manages.
+- **Play sounds in On opening and On closing.** They trigger after the delay, when the object starts to move.
+- **Add FlourishCue to every part of a popup.** A fade on the panel does not fade the text on top of it. A small Open Delay on the text looks good.
+- **Set open or closed does not trigger anything.** Use **Skip animation** if your events wait for **On opened** or **On closed**.
+- **Close a little faster than you open.** Players have already decided to leave.
 
-- **Objects start visible by default; use Start Hidden for popups.** With **Start Hidden** off (the default) an object is on screen at its resting state from layout start, which is what you want for HUDs and always-present UI. Turn **Start Hidden** on for popups and dialogs so they begin closed and wait for **Play open**. If a popup is visible when it should be hidden, you most likely forgot to tick Start Hidden (or to **Snap close** it on start of layout). Note that with Start Hidden on, the `Scale Down` and `None` open types still show the object, because their start pose is not actually hidden.
+### If something does not work
 
-- **Scale Down as a close does not hide the object.** It grows the object to double size at full opacity and relies on something else hiding it (UIDirector hides the layer for you). In standalone use, pick `Fade`, `Scale Up`, `Pop`, a `Slide`, or `None` for closes that must disappear.
+| Problem | Solution |
+|---|---|
+| A popup is visible when the layout starts | Turn on **Start Hidden**. |
+| Open does nothing visible | Check that the layer is visible and that the object is inside the screen in the layout. |
+| The object jumps back to an old place | Use **Update open position** after moving it. |
+| A drawer disappears completely when closed | Turn off **Hide When Closed** and set a **Slide Distance** shorter than the drawer. |
+| The object leaves on the wrong side | Set **Close Animation** to **Reverse of opening**. |
+| Text changes its line breaks while it opens | Use **Fade** or a slide for Text objects. |
+| Nothing moves while the game is paused | Give the object its own time scale, see [While the game is paused](#while-the-game-is-paused), or let UIDirector open it. |
+| An object on a UIDirector screen animates twice or at the wrong time | Remove your own **Open** and **Close** actions for it. |
+| Changing the layout stops the game, and an object also has ButtonKit | Put ButtonKit above FlourishCue, see [ButtonKit: put it first](#buttonkit-put-it-first). |
+| My Set animation change is gone in the next layout | Do it again in **On start of layout**. Objects start with their properties. |
 
-- **Do not call Play open yourself on UIDirector layers.** When UIDirector owns the layer, it drives every FlourishCue object's open and close and waits for them. Calling Play open manually fights that coordination. Configure the animation and let UIDirector trigger it.
+---
 
-- **Recapture after moving an object.** If you reposition or resize an object at runtime, call **Recapture resting state** while it is settled at its new spot, or it will animate back to its old position. Do not recapture while the object is mid-animation or hidden.
+## 22. Coming from an Earlier Version
 
-- **Stagger with incrementing open delays.** A cascade is just each object having a slightly larger open delay than the previous one. Use the instance index (`self.IID` or `loopindex`) to set them in one action.
+Your events keep working. Actions with a new name are renamed by themselves. Actions that were combined are hidden from the list and still work where you already use them.
 
-- **Wire sound to the started triggers.** **On open started** and **On close started** fire after any delay, on the exact frame motion begins. They are the correct place for audio so it stays in sync with a staggered entrance.
+| Before 1.1 | Now |
+|---|---|
+| Play open, Play close | **Open**, **Close** |
+| Snap open, Snap close | **Set open or closed** |
+| Finish animation | **Skip animation** |
+| Set open animation, Set close animation | **Set animation** |
+| Set delays | **Set delay** |
+| Set mirror close | Close Animation: **Reverse of opening** |
+| Recapture resting state | **Update open position** |
+| Is animating, Is in phase | **Is animating** |
+| On open started, On open complete | **On opening**, **On opened** |
+| On close started, On close complete | **On closing**, **On closed** |
+| On any complete | **On opened** and **On closed** |
+| OpenDurationMs, CloseDurationMs | `OpenDuration * 1000`, `CloseDuration * 1000` |
+| Scale Up, Scale Down | **Scale from small** and **Scale to small**, **Scale from large** and **Scale to large** |
 
-- **Pop ignores your easing for the scale.** The `Pop` type always overshoots the scale with its own curve; your chosen easing only affects the opacity fade. For a tunable overshoot, use `Scale Up` with `Back Out` or `Elastic Out`.
+### Check these after updating
 
-- **One FlourishCue per object.** The behavior allows only one instance per object. To give an object more than one motion, change its settings at runtime with the Set actions between plays.
-
-- **Finish animation is your skip button.** It snaps the current animation to its end and fires the complete trigger, keeping any chained logic intact. UIDirector's **Skip animation** with a blank layer name does the same for every managed object at once.
+- **Closed objects are invisible now.** If a drawer should stay partly on screen, turn off **Hide When Closed**.
+- **Triggers work now.** In 1.0 the triggers never fired. If you added a Wait to get around that, the same thing may now happen twice.
+- **Repeated actions are ignored.** Using **Open** while the object is already opening no longer starts again from the beginning, and **Close** does nothing on a closed object.
