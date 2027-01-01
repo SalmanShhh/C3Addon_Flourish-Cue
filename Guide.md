@@ -7,7 +7,11 @@ FlourishCue gives any object an open and a close animation. Add the behavior to 
 | Example | Addons you need |
 |---|---|
 | `examples/FlourishCue Examples.c3p` | FlourishCue only |
-| `examples/FlourishCue with UI Addons Examples.c3p` | FlourishCue, UIDirector, ButtonKit, UIForge and Virtual Cursor |
+| `examples/FlourishCue with UI Addons Examples.c3p` | FlourishCue, UIDirector, ButtonKit, Menu Navigator and Virtual Cursor |
+
+| FlourishCue Examples | FlourishCue with UI Addons Examples |
+|---|---|
+| ![Contents page with nine numbered buttons, one for each feature](examples/screenshots/contents.png) | ![Contents page with buttons for screens, pause menu, keyboard and gamepad, and virtual cursor](examples/screenshots/ui-contents.png) |
 
 **Updating from 1.0?** Several actions have plainer names now. See [Coming from an Earlier Version](#22-coming-from-an-earlier-version).
 
@@ -24,7 +28,7 @@ FlourishCue gives any object an open and a close animation. Add the behavior to 
 9. [Slides and Drawers](#9-slides-and-drawers)
 10. [Moving or Resizing the Object](#10-moving-or-resizing-the-object)
 11. [Reacting to Animations](#11-reacting-to-animations)
-12. [Working with UIDirector, ButtonKit, UIForge and Virtual Cursor](#12-working-with-uidirector-buttonkit-uiforge-and-virtual-cursor)
+12. [Working with UIDirector, ButtonKit, Menu Navigator and Virtual Cursor](#12-working-with-uidirector-buttonkit-menu-navigator-and-virtual-cursor)
 13. [Actions Reference](#13-actions-reference)
 14. [Conditions Reference](#14-conditions-reference)
 15. [Expressions Reference](#15-expressions-reference)
@@ -110,7 +114,7 @@ Event: Keyboard -> On I pressed
   // Opens the inventory if it is closed, closes it if it is open
 ```
 
-If the object is on a UIDirector layer, skip this step. UIDirector opens and closes it for you, see [section 12](#12-working-with-uidirector-buttonkit-uiforge-and-virtual-cursor).
+If the object is on a UIDirector layer, skip this step. UIDirector opens and closes it for you, see [section 12](#12-working-with-uidirector-buttonkit-menu-navigator-and-virtual-cursor).
 
 ---
 
@@ -139,6 +143,10 @@ The properties use **milliseconds** (1000 = 1 second). The actions use **seconds
 ### Open, Close and Toggle open
 
 **Open** shows the object with its open animation. **Close** hides it with its close animation. **Toggle open** does whichever is needed, so one button or key can do both.
+
+![A card with buttons for Open, Close, Toggle open and Skip](examples/screenshots/open-and-close.png)
+
+*Layout "1. Open and close" in `FlourishCue Examples.c3p`*
 
 ```
 Event: MapButton -> On clicked
@@ -178,6 +186,10 @@ Event: Keyboard -> On any key pressed
 
 At time scale 0 everything in Construct stops, and that includes animations you start with **Open** or **Close**. Give the objects of the menu their own time scale to keep them moving:
 
+![A pause window that opened while the ball behind it stands still](examples/screenshots/pause-menu.png)
+
+*Layout "8. Pause menu" in `FlourishCue Examples.c3p`*
+
 ```
 Event: System -> On start of layout
   Action: System -> Set object time scale of PausePanel to 1
@@ -194,6 +206,8 @@ You do not need this with UIDirector. Animations that UIDirector starts run on r
 ## 6. Choosing an Animation
 
 The layout **Animations** in the example project shows them side by side.
+
+![Eight cards caught halfway through eight different open animations](examples/screenshots/animations.png)
 
 | Animation | Opening | Closing | Good for |
 |---|---|---|---|
@@ -233,6 +247,8 @@ Changes made with actions belong to that instance. When a layout starts again, i
 
 An **easing** decides how an animation speeds up and slows down. The layout **Easings** in the example project shows them side by side.
 
+![Eleven dots at the same moment of the same slide, each at a different place because of its easing](examples/screenshots/easings.png)
+
 | Easing | Feels like |
 |---|---|
 | **Linear** | The same speed all the way. Best for fades. |
@@ -256,6 +272,10 @@ A good starting point for menus is 0.2 to 0.35 seconds for opening and a little 
 ## 8. Opening Objects One After Another
 
 Give each object a slightly longer **delay** and open them all at once. One action does this for a whole group, because `Self.IID` is 0 for the first instance, 1 for the second, and so on.
+
+![Ten cards appearing in turn, the last ones still on their way](examples/screenshots/one-after-another.png)
+
+*Layout "4. One after another" in `FlourishCue Examples.c3p`*
 
 ```
 Event: System -> On start of layout
@@ -293,6 +313,12 @@ Event: System -> On start of layout
 
 ### A drawer with a handle
 
+| Closed | Open |
+|---|---|
+| ![Closed drawer with only its handle on screen](examples/screenshots/drawer-closed.png) | ![Open drawer with an inventory](examples/screenshots/drawer-open.png) |
+
+*Layout "7. Drawer" in `FlourishCue Examples.c3p`*
+
 A drawer that stays partly on screen needs four properties and one event. This one is 260 pixels wide and stands at the left edge:
 
 | Property | Value | Why |
@@ -313,6 +339,10 @@ Event: Touch -> On touched Drawer
 ## 10. Moving or Resizing the Object
 
 FlourishCue remembers the **open position** when the object is created. If your events move or resize the object later, use **Update open position** right after. Otherwise the next animation takes the object back to where it was.
+
+![A card that opened where the player clicked](examples/screenshots/moving.png)
+
+*Layout "9. Moving an object" in `FlourishCue Examples.c3p`*
 
 ```
 Event: Touch -> On any touch start
@@ -369,7 +399,7 @@ Event: Panel -> FlourishCue: Is opening
 
 ---
 
-## 12. Working with UIDirector, ButtonKit, UIForge and Virtual Cursor
+## 12. Working with UIDirector, ButtonKit, Menu Navigator and Virtual Cursor
 
 There is nothing to connect. Put the behaviors on your objects and the addons find each other.
 
@@ -377,7 +407,7 @@ There is nothing to connect. Put the behaviors on your objects and the addons fi
 |---|---|
 | **UIDirector** | Opens and closes the FlourishCue objects of a screen or popup and waits for them. |
 | **ButtonKit** | Waits while FlourishCue animates a button, so hover and press effects do not fight with it. |
-| **UIForge** | Moves the focus to the buttons of the screen that opened. Works with FlourishCue on the buttons. |
+| **Menu Navigator** (called UIForge before version 1.4) | Moves the focus to the buttons of the screen that opened. Works with FlourishCue on the buttons. |
 | **Virtual Cursor** | Can press the buttons once they have opened. |
 
 ### UIDirector: how it works
@@ -390,6 +420,12 @@ UIDirector manages whole layers, FlourishCue manages single objects. When UIDire
 4. Only once every object has finished does UIDirector consider the screen open and fire its own **On opened** trigger.
 
 Closing works the same way. The layer is hidden after the slowest object has closed.
+
+| Main menu | Settings |
+|---|---|
+| ![Main menu screen with two buttons](examples/screenshots/ui-screens-main.png) | ![Settings screen with a Go back button](examples/screenshots/ui-screens-settings.png) |
+
+*Layout "1. Screens with UIDirector" in `FlourishCue with UI Addons Examples.c3p`*
 
 ```
 Event: System -> On start of layout
@@ -418,6 +454,10 @@ Event: SkipButton -> On clicked
 ```
 
 ### UIDirector: a pause menu
+
+![A pause popup with a Continue button over a stopped game](examples/screenshots/ui-pause-menu.png)
+
+*Layout "2. Pause menu with UIDirector" in `FlourishCue with UI Addons Examples.c3p`*
 
 ```
 Event: System -> On start of layout
@@ -448,20 +488,28 @@ Event: CollectButton -> ButtonKit: On clicked
   Action: CollectButton -> FlourishCue: Close
 ```
 
-### UIForge without UIDirector
+### Menu Navigator without UIDirector
 
-Open the menu in UIForge and the buttons with FlourishCue in the same event.
+Open the menu in Menu Navigator and the buttons with FlourishCue in the same event.
+
+![Six item buttons, one of them focused, and the message You chose a button](examples/screenshots/ui-gamepad.png)
+
+*Layout "3. Keyboard and gamepad with Menu Navigator" in `FlourishCue with UI Addons Examples.c3p`*
 
 ```
 Event: System -> On start of layout
   Action: MenuButton -> FlourishCue: Set opening delay to Self.IID * 0.07 seconds
   Action: MenuButton -> FlourishCue: Open
-  Action: UIForge -> Open menu "Menu"
+  Action: MenuNavigator -> Open menu "Menu"
 ```
 
 ### Virtual Cursor
 
 There is nothing extra to do. The cursor presses ButtonKit buttons, and the same event works for the mouse, touch and the cursor.
+
+![A cursor on a button that opened the panel above it](examples/screenshots/ui-virtual-cursor.png)
+
+*Layout "4. Virtual cursor" in `FlourishCue with UI Addons Examples.c3p`*
 
 ```
 Event: ToggleButton -> ButtonKit: On clicked
@@ -706,6 +754,10 @@ Event: System -> On start of layout
 
 **Scenario:** "Delete save?" pops in and shrinks away.
 
+![A reward window with a dark background, a text and an OK button](examples/screenshots/popup.png)
+
+*Layout "5. Popup" in `FlourishCue Examples.c3p`*, a similar window with a dark background
+
 ```
 // ConfirmDialog: Start Hidden = on, Open Animation = Pop
 Event: DeleteButton -> On clicked
@@ -731,6 +783,10 @@ Event: System -> On start of layout
 ### Use Case 4: A message that hides itself
 
 **Scenario:** "Game saved" slides in, waits, slides out and is removed.
+
+![A green Game saved message below the Save game button](examples/screenshots/message.png)
+
+*Layout "6. Message that hides itself" in `FlourishCue Examples.c3p`*
 
 ```
 // Notice: Start Hidden = on. Keep one instance outside the layout.
@@ -1160,7 +1216,7 @@ Tip: FlourishCue brings back the open log by itself. Loading does not fire **On 
 
 #### Event sheet
 ```
-// UIForge is in the project. MenuButton has an instance variable Action.
+// Menu Navigator is in the project. MenuButton has an instance variable Action.
 Event: System -> On start of layout
   Action: UIDirector -> Set up layer "Main Menu" as Screen
   Action: UIDirector -> Set up layer "Settings" as Screen
@@ -1173,7 +1229,7 @@ Event: MenuButton -> ButtonKit: On clicked
     Action: UIDirector -> Go back
 ```
 
-Tip: UIDirector plays the animations, and UIForge moves the focus to the new screen. Pick *None (instant)* in **Set up layer** if only the objects should move.
+Tip: UIDirector plays the animations, and Menu Navigator moves the focus to the new screen. Pick *None (instant)* in **Set up layer** if only the objects should move.
 
 ### Other game use cases
 

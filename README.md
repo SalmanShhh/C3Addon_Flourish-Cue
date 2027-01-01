@@ -60,10 +60,10 @@ npm run dev
 ```
 
 ## Examples Files
-| Description | Download |
-| --- | --- |
-| FlourishCue Examples | [<img src="https://placehold.co/120x30/4493f8/FFF?text=Download&font=montserrat" width="120"/>](https://github.com/SalmanShhh/C3Addon_Flourish-Cue/raw/refs/heads/main/examples/FlourishCue%20Examples.c3p) |
-| FlourishCue with UI Addons Examples | [<img src="https://placehold.co/120x30/4493f8/FFF?text=Download&font=montserrat" width="120"/>](https://github.com/SalmanShhh/C3Addon_Flourish-Cue/raw/refs/heads/main/examples/FlourishCue%20with%20UI%20Addons%20Examples.c3p) |
+| Images | Description | Download |
+| --- | --- | --- |
+| <img src="./examples/FlourishCue Examples.png" width="100" /> | FlourishCue Examples | [<img src="https://placehold.co/120x30/4493f8/FFF?text=Download&font=montserrat" width="120"/>](https://github.com/SalmanShhh/C3Addon_Flourish-Cue/raw/refs/heads/main/examples/FlourishCue%20Examples.c3p) |
+| <img src="./examples/FlourishCue with UI Addons Examples.png" width="100" /> | FlourishCue with UI Addons Examples | [<img src="https://placehold.co/120x30/4493f8/FFF?text=Download&font=montserrat" width="120"/>](https://github.com/SalmanShhh/C3Addon_Flourish-Cue/raw/refs/heads/main/examples/FlourishCue%20with%20UI%20Addons%20Examples.c3p) |
 
 ---
 ## Properties
